@@ -1,16 +1,18 @@
 // Twinlight Atelier — an original spot-the-difference game.
-// Six procedural painted scenes, each shown as twin panels that differ only
-// by a defined set of mutations. Campaign / Timed Rush / Daily / Relaxed,
-// difficulty select, combo scoring, hints, magnifier lens, achievements,
-// postcard gallery, synthesized audio, full keyboard play, localStorage save.
-// Screenshot staging via ?shot=cover|map|market|victory (normal play unaffected).
+// Nine procedural painted scenes (81 defined differences), each shown as twin
+// panels that differ only by those mutations. Campaign / Timed Rush / Daily /
+// Relaxed, difficulty select (Gentle hides the subtle differences), lantern-
+// streak combo scoring, difference-type tally, per-scene par times, region
+// hint lantern, mistake ink blots, magnifier lens, achievements, gallery
+// wall, synthesized audio, full keyboard play, localStorage save.
+// Screenshot staging via ?shot=cover|map|tram|victory (normal play unaffected).
 import { SCENES, PW, PH } from './scenes.js';
 import { clamp, dist, fmtTime, mulberry32, shuffle, rr, circ, line, text, grad, SANS } from './util.js';
 import { card, drawButton, pill, star, ACHIEVEMENTS, INK, TEAL, CORAL, GOLD } from './ui.js';
 import * as A from './audio.js';
 
 const W = 1280, H = 720;
-const LX = 28, RX = 652, PY = 104; // panel origins; panels are PW x PH (600x500)
+const LX = 28, RX = 652, PY = 112; // panel origins; panels are PW x PH (600x500)
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
@@ -35,10 +37,19 @@ const DIFFS = {
   expert: { label: 'Expert', count: 99, time: 150, hints: 2, radius: 0.82, scoreMul: 1.5 },
 };
 const MODES = [
-  { id: 'campaign', label: 'Campaign', sub: '6 scenes · stars · unlocks' },
+  { id: 'campaign', label: 'Campaign', sub: '9 scenes · stars · unlocks' },
   { id: 'rush', label: 'Timed Rush', sub: '75s a scene · chain score' },
   { id: 'daily', label: 'Daily', sub: 'One seeded scene a day' },
   { id: 'relaxed', label: 'Relaxed', sub: 'No clock · just looking' },
+];
+// Difference kinds shown in the HUD tally: icon, label, chip colour.
+const DIFF_TYPES = [
+  { id: 'colour', icon: '●', label: 'Colour', col: '#e63946' },
+  { id: 'missing', icon: '∅', label: 'Missing', col: '#7b2ff7' },
+  { id: 'extra', icon: '+', label: 'Extra', col: '#1f9d63' },
+  { id: 'moved', icon: '⇄', label: 'Moved', col: '#e07b39' },
+  { id: 'sign', icon: 'Aa', label: 'Sign', col: '#14666b' },
+  { id: 'pattern', icon: '▦', label: 'Pattern', col: '#c2187a' },
 ];
 let screen = 'menu'; // menu | map | play | results | gallery | achievements
 let helpOpen = false, paused = false;
@@ -68,13 +79,18 @@ function startScene(index, opts = {}) {
   const scene = SCENES[index];
   const diff = DIFFS[difficulty];
   let pool = scene.diffs.slice();
+  // Gentle rounds use only the fair, obvious differences; the subtle ones
+  // (marked in scenes.js) join from Classic up.
+  if (difficulty === 'gentle') pool = [...pool.filter((d) => !d.subtle), ...pool.filter((d) => d.subtle)];
   if (mode === 'daily') pool = shuffle(pool, mulberry32(dailySceneIndex().seed ^ 0x9e37));
   const active = pool.slice(0, Math.min(diff.count, pool.length));
   const baseTime = mode === 'rush' ? Math.round(75 * (difficulty === 'gentle' ? 1.4 : difficulty === 'expert' ? 0.8 : 1)) : diff.time;
   G = {
     sceneIndex: index, scene, active, found: new Set(), foundAt: {},
     score: opts.carryScore || 0, streak: 0, bestStreak: 0, mistakes: 0, clicks: 0,
-    hints: mode === 'relaxed' ? 5 : diff.hints, hintsUsed: 0, hintTarget: null, hintUntil: 0,
+    hints: mode === 'relaxed' ? 5 : diff.hints, hintsUsed: 0, hintTarget: null, hintUntil: 0, hintRegion: null,
+    par: Math.round((scene.par || 150) * (difficulty === 'gentle' ? 1.5 : difficulty === 'expert' ? 0.85 : 1)),
+    inkBlots: [],
     timeLeft: baseTime, baseTime, elapsed: 0, lastTickSec: -1,
     lens: false, reticle: { x: PW / 2, y: PH / 2, side: 0, visible: false },
     shakeUntil: 0, missMark: null, message: '', messageUntil: 0,
@@ -121,6 +137,9 @@ function markAt(px, py, side) {
     if (mode !== 'relaxed') G.timeLeft = Math.max(0, G.timeLeft - 5);
     G.shakeUntil = animT + 0.38;
     G.missMark = { x: px, y: py, side, at: animT };
+    // an ink blot splats where you guessed wrong and slowly dries
+    const blotRng = mulberry32(Math.floor(px * 7 + py * 13 + G.mistakes * 101));
+    G.inkBlots.push({ x: px, y: py, side, at: animT, drops: Array.from({ length: 9 }, () => ({ a: blotRng() * 6.3, d: 8 + blotRng() * 26, r: 2.5 + blotRng() * 6 })) });
     G.message = mode === 'relaxed' ? 'Not there — keep looking.' : 'Not there! −5s';
     G.messageUntil = animT + 1.8;
     A.sfxMiss();
@@ -136,9 +155,13 @@ function useHint() {
   if (!remaining.length) return;
   const pick = remaining[Math.floor(Math.random() * remaining.length)];
   G.hints--; G.hintsUsed++;
-  G.hintTarget = pick.id; G.hintUntil = animT + 3;
+  G.hintTarget = pick.id; G.hintUntil = animT + 3.4;
+  // the hint lantern glows over a broad region containing the difference,
+  // never the exact spot — you still have to do the looking
+  const qx = pick.x < PW / 2 ? 150 : 450, qy = pick.y < PH / 2 ? 125 : 375;
+  G.hintRegion = { x: pick.x + (qx - pick.x) * 0.38, y: pick.y + (qy - pick.y) * 0.38, rx: 168, ry: 128 };
   G.score = Math.max(0, G.score - 50);
-  G.message = 'Hint: watch the pulsing ring…'; G.messageUntil = animT + 2;
+  G.message = 'Hint lantern: it glows over one region…'; G.messageUntil = animT + 2.2;
   A.sfxHint();
 }
 
@@ -149,7 +172,7 @@ function finishScene(won) {
   if (won) {
     const timeBonusPts = mode === 'relaxed' ? 0 : Math.round(G.timeLeft) * 5;
     G.score += timeBonusPts; G.timeBonusPts = timeBonusPts;
-    const par = G.baseTime * 0.55;
+    const par = G.par;
     let grade = 0;
     if (G.mistakes === 0 && G.hintsUsed === 0 && G.elapsed <= par) grade = 3;
     else if (G.mistakes <= 2 && G.elapsed <= G.baseTime * 0.85) grade = 2;
@@ -167,7 +190,7 @@ function finishScene(won) {
     if (G.mistakes === 0) unlock('flawless');
     if (G.hintsUsed === 0) unlock('no-hints');
     if (G.rating === 'S') unlock('s-rank');
-    if (G.elapsed < 60 && mode !== 'relaxed') unlock('speedy');
+    if (G.elapsed <= G.par && mode !== 'relaxed') unlock('speedy');
     if (save.completed.length >= 3) unlock('three-scenes');
     if (save.completed.length >= SCENES.length) unlock('all-scenes');
     persist();
@@ -255,8 +278,8 @@ function modeDifficultyRow(y) {
 function drawMenu() {
   backdrop();
   // twin framed mini-panels behind the title
-  paintSceneThumb(SCENES[0], 34, 34, 192, 146);
-  paintSceneThumb(SCENES[2], 1054, 34, 192, 146);
+  paintSceneThumb(SCENES[8], 34, 34, 192, 146);
+  paintSceneThumb(SCENES[6], 1054, 34, 192, 146);
   ctx.strokeStyle = CORAL; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.arc(34 + 111, 34 + 88, 20, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(1054 + 68, 34 + 33, 17, 0, Math.PI * 2); ctx.stroke();
@@ -268,13 +291,14 @@ function drawMenu() {
   modeDifficultyRow(268);
   // scene cards row
   SCENES.forEach((s, i) => {
-    const x = 64 + i * 196, y = 446;
-    paintSceneThumb(s, x, y, 180, 128);
+    const x = 30 + i * 136, y = 438;
+    paintSceneThumb(s, x, y, 124, 104);
     const locked = mode === 'campaign' && i >= save.unlocked && !shotMode;
-    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x, y, 180, 128, 12); ctx.fill(); text(ctx, '🔒', x + 90, y + 60, 34, '#fff', 'center', 700, SANS); }
-    text(ctx, `${i + 1}. ${s.name}`, x + 90, y + 148, 16.5, INK, 'center', 800, SANS);
-    for (let k = 0; k < 3; k++) star(ctx, x + 66 + k * 24, y + 170, 10, (save.stars[s.id] || 0) > k);
-    buttons.push({ label: s.name, x, y, w: 180, h: 128, disabled: locked, action: () => { if (mode === 'daily') startScene(dailySceneIndex().index); else startScene(i); } });
+    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x, y, 124, 104, 12); ctx.fill(); text(ctx, '🔒', x + 62, y + 50, 30, '#fff', 'center', 700, SANS); }
+    text(ctx, `${i + 1}. ${s.name.replace('The ', '')}`, x + 62, y + 122, 12.5, INK, 'center', 800, SANS);
+    for (let k = 0; k < 3; k++) star(ctx, x + 40 + k * 22, y + 144, 9.5, (save.stars[s.id] || 0) > k);
+    text(ctx, `${s.diffs.length} diffs · par ${fmtTime(s.par)}`, x + 62, y + 166, 11.5, '#7a5c38', 'center', 700, SANS);
+    buttons.push({ label: s.name, x, y, w: 124, h: 104, disabled: locked, action: () => { if (mode === 'daily') startScene(dailySceneIndex().index); else startScene(i); } });
   });
   addButton('▶  Play', W / 2 - 280, 640, 200, 54, () => {
     if (mode === 'daily') startScene(dailySceneIndex().index);
@@ -294,44 +318,48 @@ function drawMap() {
   backdrop();
   text(ctx, 'Scene Map', W / 2, 54, 48, INK, 'center', 900);
   text(ctx, mode === 'campaign' ? 'Finish a scene to unlock the next painting.' : `${MODES.find((m) => m.id === mode).label} — pick any painting.`, W / 2, 96, 18, '#7a5c38', 'center', 600, SANS);
-  modeDifficultyRow(118);
+  modeDifficultyRow(112);
   SCENES.forEach((s, i) => {
-    const x = 74 + (i % 3) * 396, y = 280 + Math.floor(i / 3) * 180;
-    card(ctx, x, y, 372, 172);
-    paintSceneThumb(s, x + 12, y + 12, 172, 148);
+    const x = 74 + (i % 3) * 396, y = 258 + Math.floor(i / 3) * 132;
+    card(ctx, x, y, 372, 124);
+    paintSceneThumb(s, x + 10, y + 10, 148, 104);
     const locked = mode === 'campaign' && i >= save.unlocked && !shotMode;
-    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x + 12, y + 12, 172, 148, 12); ctx.fill(); text(ctx, '🔒', x + 98, y + 84, 40, '#fff', 'center', 700, SANS); }
-    text(ctx, `${i + 1}. ${s.name}`, x + 198, y + 34, 18.5, INK, 'left', 900);
-    text(ctx, s.sub, x + 198, y + 58, 12.5, '#7a5c38', 'left', 600, SANS);
-    text(ctx, `${s.diffs.length} differences`, x + 198, y + 82, 14.5, TEAL, 'left', 800, SANS);
-    for (let k = 0; k < 3; k++) star(ctx, x + 212 + k * 30, y + 112, 13, (save.stars[s.id] || 0) > k);
-    text(ctx, save.best[s.id] ? `Best ${save.best[s.id]}` : 'Not played yet', x + 198, y + 144, 14.5, '#7a5c38', 'left', 700, SANS);
-    buttons.push({ label: s.name, x, y, w: 372, h: 172, disabled: locked, action: () => startScene(mode === 'daily' ? dailySceneIndex().index : i) });
+    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x + 10, y + 10, 148, 104, 12); ctx.fill(); text(ctx, '🔒', x + 84, y + 60, 34, '#fff', 'center', 700, SANS); }
+    text(ctx, `${i + 1}. ${s.name}`, x + 170, y + 26, 17.5, INK, 'left', 900);
+    text(ctx, s.sub, x + 170, y + 48, 12, '#7a5c38', 'left', 600, SANS);
+    text(ctx, `${s.diffs.length} differences · par ${fmtTime(s.par)}`, x + 170, y + 70, 13.5, TEAL, 'left', 800, SANS);
+    for (let k = 0; k < 3; k++) star(ctx, x + 183 + k * 27, y + 94, 11.5, (save.stars[s.id] || 0) > k);
+    text(ctx, save.best[s.id] ? `Best ${save.best[s.id]}` : 'Not played yet', x + 268, y + 95, 13.5, '#7a5c38', 'left', 700, SANS);
+    buttons.push({ label: s.name, x, y, w: 372, h: 124, disabled: locked, action: () => startScene(mode === 'daily' ? dailySceneIndex().index : i) });
   });
-  addButton('← Menu', 36, 652, 150, 54, () => { screen = 'menu'; }, { colour: '#8a6d4b', fontSize: 20 });
-  addButton('Achievements', W - 246, 652, 210, 54, () => { screen = 'achievements'; }, { colour: '#b97a13', fontSize: 19 });
+  addButton('← Menu', 36, 660, 150, 50, () => { screen = 'menu'; }, { colour: '#8a6d4b', fontSize: 20 });
+  addButton('Achievements', W - 246, 660, 210, 50, () => { screen = 'achievements'; }, { colour: '#b97a13', fontSize: 19 });
 }
 function drawGallery() {
   backdrop();
-  text(ctx, 'Postcard Gallery', W / 2, 54, 48, INK, 'center', 900);
-  text(ctx, 'A postcard for every painting you have completed.', W / 2, 96, 18, '#7a5c38', 'center', 600, SANS);
+  text(ctx, 'Gallery Wall', W / 2, 48, 46, INK, 'center', 900);
+  text(ctx, `A stamped postcard for every painting you complete — ${save.completed.length} of ${SCENES.length} on the wall.`, W / 2, 88, 17.5, '#7a5c38', 'center', 600, SANS);
   SCENES.forEach((s, i) => {
-    const x = 74 + (i % 3) * 396, y = 128 + Math.floor(i / 3) * 252;
+    const x = 74 + (i % 3) * 396, y = 108 + Math.floor(i / 3) * 176;
     const done = save.completed.includes(s.id);
-    ctx.save(); ctx.translate(x + 186, y + 112); ctx.rotate(i % 2 ? 0.016 : -0.016); ctx.translate(-(x + 186), -(y + 112));
-    card(ctx, x, y, 372, 224, '#fffdf5');
-    if (done) paintSceneThumb(s, x + 16, y + 16, 340, 150);
-    else { ctx.fillStyle = '#d8cfc0'; rr(ctx, x + 16, y + 16, 340, 150, 12); ctx.fill(); text(ctx, '?', x + 186, y + 92, 64, '#a08b6d', 'center', 900); }
-    text(ctx, done ? `Greetings from ${s.name}!` : 'Not yet visited', x + 20, y + 190, 19, INK, 'left', 800);
+    ctx.save(); ctx.translate(x + 186, y + 84); ctx.rotate(i % 2 ? 0.014 : -0.014); ctx.translate(-(x + 186), -(y + 84));
+    card(ctx, x, y, 372, 168, '#fffdf5');
+    if (done) paintSceneThumb(s, x + 14, y + 12, 344, 106);
+    else { ctx.fillStyle = '#d8cfc0'; rr(ctx, x + 14, y + 12, 344, 106, 12); ctx.fill(); text(ctx, '?', x + 186, y + 66, 52, '#a08b6d', 'center', 900); }
+    text(ctx, done ? `Greetings from ${s.name}!` : 'Not yet visited', x + 18, y + 140, 17.5, INK, 'left', 800);
     if (done) {
-      for (let k = 0; k < 3; k++) star(ctx, x + 292 + k * 26, y + 190, 11, (save.stars[s.id] || 0) > k);
-      ctx.strokeStyle = CORAL; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(x + 330, y + 44, 25, 0, Math.PI * 2); ctx.stroke();
-      text(ctx, '★', x + 330, y + 44, 22, CORAL, 'center', 900, SANS);
+      for (let k = 0; k < 3; k++) star(ctx, x + 294 + k * 25, y + 140, 10.5, (save.stars[s.id] || 0) > k);
+      ctx.save(); ctx.translate(x + 326, y + 40); ctx.rotate(-0.28);
+      ctx.strokeStyle = CORAL; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.stroke();
+      text(ctx, '★', 0, -4, 18, CORAL, 'center', 900, SANS);
+      text(ctx, 'TWINLIGHT', 0, 11, 8.5, CORAL, 'center', 900, SANS);
+      ctx.restore();
     }
     ctx.restore();
   });
-  addButton('← Menu', 36, 640, 150, 54, () => { screen = 'menu'; }, { colour: '#8a6d4b', fontSize: 20 });
+  addButton('← Menu', 36, 646, 150, 52, () => { screen = 'menu'; }, { colour: '#8a6d4b', fontSize: 20 });
 }
 function drawAchievements() {
   backdrop();
@@ -351,26 +379,61 @@ function drawAchievements() {
 }
 function drawHelp() {
   ctx.fillStyle = 'rgba(33,50,63,0.55)'; ctx.fillRect(0, 0, W, H);
-  card(ctx, 290, 92, 700, 536);
-  text(ctx, 'How to Play', W / 2, 140, 40, INK, 'center', 900);
+  card(ctx, 290, 66, 700, 588);
+  text(ctx, 'How to Play', W / 2, 112, 40, INK, 'center', 900);
   const lines = [
     ['👀  Two twin paintings, a handful of differences.', 'Click a difference on EITHER panel to ring it on both.'],
     ['⏱  Beat the clock.', 'Each find adds +4 seconds. A wrong click costs −5s and your streak.'],
     ['🔥  Build a combo.', 'Consecutive finds multiply points: 100, 150, 200… up to ×5.'],
-    ['💡  Hints & lens.', 'Hint pulses a ring around one difference (−50 pts).'],
+    ['🏮  Hint lantern & lens.', 'The lantern glows over a whole region (−50 pts) — no exact spot.'],
     ['', 'The magnifier lens zooms wherever your mouse roams.'],
     ['⌨  Keyboard.', 'Arrows / WASD move the reticle · Enter marks · Tab swaps panel'],
     ['', 'H hint · L lens · M mute · Esc pause'],
-    ['★  Earn stars.', 'Fast, flawless, hint-free rounds earn S ratings and 3 stars.'],
+    ['★  Earn stars.', 'Beat the par time flawlessly and hint-free for an S rating.'],
+    ['🖋  Wrong guesses splat ink.', 'Ink blots dry slowly; the tally chips track kinds still hiding.'],
   ];
   lines.forEach(([a, b], i) => {
-    text(ctx, a, 340, 196 + i * 52, 20, INK, 'left', 800, SANS);
-    if (b) text(ctx, b, 372, 222 + i * 52, 16.5, '#7a5c38', 'left', 600, SANS);
+    text(ctx, a, 340, 164 + i * 52, 20, INK, 'left', 800, SANS);
+    if (b) text(ctx, b, 372, 190 + i * 52, 16.5, '#7a5c38', 'left', 600, SANS);
   });
-  addButton('Close', W / 2 - 90, 556, 180, 50, () => { helpOpen = false; }, { colour: CORAL, fontSize: 21 });
+  addButton('Close', W / 2 - 90, 592, 180, 50, () => { helpOpen = false; }, { colour: CORAL, fontSize: 21 });
 }
 
 /* ---------------- play screen ---------------- */
+// Vector lantern whose flame grows with the streak (no emoji dependence).
+function drawLantern(x, y, streak, t) {
+  const fl = 0.75 + Math.min(streak, 8) * 0.16 + Math.sin(t * 9) * 0.06;
+  circ(ctx, x, y, 17 * fl, 'rgba(255,205,110,0.45)');
+  ctx.fillStyle = streak >= 2 ? '#ff5964' : '#b08968';
+  ctx.beginPath(); ctx.ellipse(x, y, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,30,30,0.5)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(x, y, 5.5, 14, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#5d4037'; ctx.fillRect(x - 6, y - 17, 12, 5); ctx.fillRect(x - 6, y + 12, 12, 5);
+  // flame heart
+  ctx.fillStyle = '#ffd93b';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 9 * fl);
+  ctx.quadraticCurveTo(x + 6 * fl, y, x, y + 7 * fl);
+  ctx.quadraticCurveTo(x - 6 * fl, y, x, y - 9 * fl);
+  ctx.fill();
+  circ(ctx, x, y + 2, 2.6 * fl, '#fff3c4');
+}
+// Chips counting found/total per difference kind, e.g. ● Colour 2/3.
+function drawTypeTally(x, y) {
+  let cx = x;
+  for (const ty of DIFF_TYPES) {
+    const total = G.active.filter((d) => d.type === ty.id).length;
+    if (!total) continue;
+    const found = G.active.filter((d) => d.type === ty.id && G.found.has(d.id)).length;
+    const w = 58;
+    ctx.fillStyle = found === total ? ty.col : 'rgba(255,253,247,0.92)';
+    rr(ctx, cx, y - 12, w, 24, 12); ctx.fill();
+    ctx.strokeStyle = ty.col; ctx.lineWidth = 2; rr(ctx, cx, y - 12, w, 24, 12); ctx.stroke();
+    text(ctx, `${ty.icon} ${found}/${total}`, cx + w / 2, y + 1, 14.5, found === total ? '#ffffff' : ty.col, 'center', 900, SANS);
+    cx += w + 7;
+  }
+  return cx;
+}
 function drawPlay(dt) {
   backdrop();
   const scene = G.scene;
@@ -382,14 +445,20 @@ function drawPlay(dt) {
   const timeTxt = mode === 'relaxed' ? `⏱ ${fmtTime(G.elapsed)}` : `⏱ ${fmtTime(G.timeLeft)}`;
   pill(ctx, 880, 16, 118, 46, mode !== 'relaxed' && G.timeLeft <= 20 ? CORAL : INK, timeTxt, 23);
   pill(ctx, 1008, 16, 130, 46, '#b97a13', `★ ${G.score}`, 22);
-  pill(ctx, 1148, 16, 104, 46, G.streak >= 2 ? CORAL : '#8a6d4b', `🔥 ×${comboMul().toFixed(1).replace('.0', '')}`, 21);
+  pill(ctx, 1148, 16, 104, 46, G.streak >= 2 ? CORAL : '#8a6d4b', '', 21);
+  drawLantern(1176, 39, G.streak, animT);
+  text(ctx, `×${comboMul().toFixed(1).replace('.0', '')}`, 1214, 40, 22, '#ffffff', 'center', 900, SANS);
+  drawTypeTally(28, 86);
+  const parLeft = G.par - G.elapsed;
+  text(ctx, mode === 'relaxed' ? `par ${fmtTime(G.par)}` : parLeft >= 0 ? `★ par ${fmtTime(G.par)} · ${fmtTime(parLeft)} to spare` : `par ${fmtTime(G.par)} passed`,
+    1252, 84, 16.5, parLeft >= 0 ? '#1f7a4d' : '#b08968', 'right', 900, SANS);
   // found pips under counter
   G.active.forEach((d, i) => {
     const x = W / 2 - (G.active.length - 1) * 17 + i * 34;
-    circ(ctx, x, 90, 11, G.found.has(d.id) ? TEAL : 'rgba(255,253,247,0.9)');
+    circ(ctx, x, 92, 11, G.found.has(d.id) ? TEAL : 'rgba(255,253,247,0.9)');
     ctx.strokeStyle = G.found.has(d.id) ? TEAL : '#b08968'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(x, 90, 11, 0, Math.PI * 2); ctx.stroke();
-    if (G.found.has(d.id)) text(ctx, '✓', x, 91, 14, '#fff', 'center', 900, SANS);
+    ctx.beginPath(); ctx.arc(x, 92, 11, 0, Math.PI * 2); ctx.stroke();
+    if (G.found.has(d.id)) text(ctx, '✓', x, 93, 14, '#fff', 'center', 900, SANS);
   });
   // paint both panels offscreen (identical clock + seed => identical motion)
   const activeIds = new Set(G.active.map((d) => d.id));
@@ -401,7 +470,14 @@ function drawPlay(dt) {
   const shake = animT < G.shakeUntil ? Math.sin(animT * 70) * 7 * (G.shakeUntil - animT) : 0;
   for (let side = 0; side < 2; side++) {
     const ox = (side === 0 ? LX : RX) + shake;
-    ctx.fillStyle = 'rgba(90,55,20,0.30)'; rr(ctx, ox + 4, PY + 7, PW, PH, 18); ctx.fill();
+    // gallery frame: walnut mat, gold inner line, corner screws
+    ctx.fillStyle = 'rgba(90,55,20,0.35)'; rr(ctx, ox - 8, PY - 6, PW + 16, PH + 20, 22); ctx.fill();
+    ctx.fillStyle = grad(ctx, ox, PY - 12, ox, PY + PH + 12, [[0, '#8a5a33'], [0.5, '#6d4525'], [1, '#7d5029']]);
+    rr(ctx, ox - 12, PY - 12, PW + 24, PH + 24, 22); ctx.fill();
+    ctx.strokeStyle = '#d9a84e'; ctx.lineWidth = 2.6; rr(ctx, ox - 6, PY - 6, PW + 12, PH + 12, 19); ctx.stroke();
+    for (const [sx2, sy2] of [[ox - 12, PY - 12], [ox + PW + 12, PY - 12], [ox - 12, PY + PH + 12], [ox + PW + 12, PY + PH + 12]]) {
+      circ(ctx, sx2, sy2, 5, '#d9a84e'); circ(ctx, sx2, sy2, 2, '#8a5a33');
+    }
     ctx.save(); rr(ctx, ox, PY, PW, PH, 18); ctx.clip();
     ctx.drawImage(panelCanvases[side], ox, PY);
     // found rings on BOTH panels
@@ -416,17 +492,38 @@ function drawPlay(dt) {
       ctx.beginPath(); ctx.arc(ox + d.x, PY + d.y, r, 0, Math.PI * 2); ctx.stroke();
       circ(ctx, ox + d.x + r * 0.72, PY + d.y - r * 0.72, 12, TEAL);
       text(ctx, '✓', ox + d.x + r * 0.72, PY + d.y - r * 0.72 + 1, 15, '#fff', 'center', 900, SANS);
-    }
-    // hint pulse
-    if (G.hintTarget && animT < G.hintUntil) {
-      const d = G.active.find((x) => x.id === G.hintTarget);
-      if (d) {
-        const pr = 34 + Math.sin(animT * 7) * 12;
-        ctx.strokeStyle = GOLD; ctx.lineWidth = 6; ctx.setLineDash([12, 9]);
-        ctx.beginPath(); ctx.arc(ox + d.x, PY + d.y, pr, animT * 2.4, animT * 2.4 + Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        circ(ctx, ox + d.x, PY + d.y, 6, GOLD);
+      // expanding shockwave ring on a fresh find
+      if (age < 0.65) {
+        ctx.strokeStyle = `rgba(255,217,59,${0.85 * (1 - age / 0.65)})`; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(ox + d.x, PY + d.y, r + age * 130, 0, Math.PI * 2); ctx.stroke();
       }
+    }
+    // hint lantern: a soft glowing region, never the exact spot
+    if (G.hintTarget && G.hintRegion && animT < G.hintUntil) {
+      const rg = G.hintRegion;
+      const pulse = 1 + Math.sin(animT * 4.2) * 0.05;
+      const gg = ctx.createRadialGradient(ox + rg.x, PY + rg.y, 10, ox + rg.x, PY + rg.y, rg.rx * pulse);
+      gg.addColorStop(0, 'rgba(255,214,110,0.42)');
+      gg.addColorStop(0.72, 'rgba(255,190,80,0.20)');
+      gg.addColorStop(1, 'rgba(255,190,80,0)');
+      ctx.beginPath(); ctx.ellipse(ox + rg.x, PY + rg.y, rg.rx * pulse, rg.ry * pulse, 0, 0, Math.PI * 2);
+      ctx.fillStyle = gg; ctx.fill();
+      ctx.strokeStyle = `rgba(244,185,66,${0.8 + 0.2 * Math.sin(animT * 4.2)})`;
+      ctx.lineWidth = 4.5; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -animT * 46;
+      ctx.beginPath(); ctx.ellipse(ox + rg.x, PY + rg.y, rg.rx * 0.94 * pulse, rg.ry * 0.94 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      drawLantern(ox + rg.x, PY + rg.y - rg.ry * pulse - 6, 4, animT);
+    }
+    // drying ink blots from wrong guesses (only on the panel you clicked)
+    G.inkBlots = G.inkBlots.filter((b) => animT - b.at < 26);
+    for (const b of G.inkBlots) {
+      if (b.side !== side) continue;
+      const age = animT - b.at;
+      const alpha = age < 0.25 ? age / 0.25 : Math.max(0.16, 0.82 - age * 0.028);
+      ctx.fillStyle = `rgba(33,50,63,${alpha})`;
+      ctx.beginPath(); ctx.ellipse(ox + b.x, PY + b.y, 17, 13, 0.5, 0, Math.PI * 2); ctx.fill();
+      for (const dr of b.drops) circ(ctx, ox + b.x + Math.cos(dr.a) * dr.d, PY + b.y + Math.sin(dr.a) * dr.d * 0.78, dr.r, `rgba(33,50,63,${alpha * 0.9})`);
+      circ(ctx, ox + b.x - 5, PY + b.y - 4, 4.5, `rgba(255,255,255,${alpha * 0.35})`);
     }
     // miss X
     if (G.missMark && G.missMark.side === side && animT - G.missMark.at < 0.8) {
@@ -442,9 +539,9 @@ function drawPlay(dt) {
       circ(ctx, ox + px2, PY + py2, p.r * (1 - age / p.life), p.col);
     }
     ctx.restore();
-    ctx.strokeStyle = '#8d5a2b'; ctx.lineWidth = 5; rr(ctx, ox, PY, PW, PH, 18); ctx.stroke();
-    pill(ctx, ox + PW / 2 - 62, PY - 0, 124, 0, 'rgba(0,0,0,0)', '', 1); // spacer (no-op)
-    text(ctx, side === 0 ? 'ORIGINAL' : 'TWIN', ox + PW / 2, PY + PH + 0, 1, 'rgba(0,0,0,0)', 'center', 700, SANS);
+    ctx.strokeStyle = '#8d5a2b'; ctx.lineWidth = 4; rr(ctx, ox, PY, PW, PH, 18); ctx.stroke();
+    // brass plaque naming each twin
+    pill(ctx, ox + PW / 2 - 66, PY - 15, 132, 30, side === 0 ? '#14666b' : CORAL, side === 0 ? 'ORIGINAL' : 'TWIN', 16);
   }
   particles = particles.filter((p) => animT - p.at <= p.life);
   // keyboard reticle
@@ -487,7 +584,7 @@ function drawPlay(dt) {
   if (animT < G.messageUntil && G.message) {
     pill(ctx, W / 2 - 216, by + 4, 432, 54, 'rgba(33,50,63,0.94)', G.message, 19);
   } else {
-    text(ctx, G.streak >= 2 ? `🔥 ${G.streak} in a row — next find ×${comboMul().toFixed(1).replace('.0', '')}` : 'Click a difference on either painting', W / 2, by + 32, 20, '#7a5c38', 'center', 700, SANS);
+    text(ctx, G.streak >= 2 ? `🏮 Lantern streak ${G.streak} — next find ×${comboMul().toFixed(1).replace('.0', '')}` : 'Click a difference on either painting', W / 2, by + 32, 20, '#7a5c38', 'center', 700, SANS);
   }
   addButton('↻ Restart', 880, by, 150, 62, () => startScene(G.sceneIndex, { carryScore: mode === 'rush' ? rushScore : 0 }), { colour: '#8a6d4b', fontSize: 20 });
   addButton(paused ? '▶ Resume' : '⏸ Pause', 1044, by, 140, 62, () => { paused = !paused; }, { colour: INK, fontSize: 20 });
@@ -546,7 +643,7 @@ function drawResults(dt) {
     text(ctx, k.toUpperCase(), x + 88, y + 17, 12.5, '#7a5c38', 'center', 900, SANS);
     text(ctx, v, x + 88, y + 40, 24, INK, 'center', 900, SANS);
   });
-  if (G.won && G.timeBonusPts) text(ctx, `Includes +${G.timeBonusPts} time bonus · +${G.timeBonus}s earned from finds`, 920, 572, 16, TEAL, 'center', 700, SANS);
+  if (G.won && G.timeBonusPts) text(ctx, `+${G.timeBonusPts} time bonus · par ${fmtTime(G.par)} ${G.elapsed <= G.par ? 'beaten ★' : 'missed'} · +${G.timeBonus}s from finds`, 920, 572, 16, TEAL, 'center', 700, SANS);
   else if (!G.won) text(ctx, `${G.active.length - G.found.size} differences were still hiding (gold rings).`, 920, 572, 16, CORAL, 'center', 700, SANS);
   const nextIdx = (G.sceneIndex + 1) % SCENES.length;
   if (G.won) addButton(mode === 'rush' ? '▶ Next Rush Scene' : '▶ Next Scene', 656, 644, 264, 58, () => startScene(nextIdx, { carryScore: mode === 'rush' ? rushScore : 0 }), { colour: CORAL, fontSize: 22, pulse: true });
@@ -610,41 +707,55 @@ window.addEventListener('keydown', (e) => {
 function stageShot() {
   if (!SHOT) return;
   if (SHOT === 'cover') {
+    // Festival Rooftops mid-game: 5 ringed on both panels, 5 still hiding,
+    // lantern streak lit, type tally + par + timer all in frame.
     mode = 'campaign'; difficulty = 'classic';
-    startScene(0);
-    G.active.slice(0, 4).forEach((d, i) => { G.found.add(d.id); G.foundAt[d.id] = -10 - i; });
-    G.score = 1450; G.streak = 3; G.bestStreak = 3; G.clicks = 4;
-    G.timeLeft = 142; G.elapsed = 98; G.hints = 2; G.hintsUsed = 1;
-    G.message = 'A gull flew away'; G.messageUntil = 1e9;
+    startScene(8);
+    ['firework', 'moon', 'shirt', 'cat', 'sign'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
+    G.score = 1875; G.streak = 4; G.bestStreak = 4; G.clicks = 5;
+    G.timeLeft = 131; G.elapsed = 109; G.hints = 2; G.hintsUsed = 1;
+    G.message = 'The big firework turned teal'; G.messageUntil = 1e9;
     mouse = { x: 1010, y: 330 };
   } else if (SHOT === 'map') {
-    save.unlocked = 4;
-    save.stars = { harbor: 3, glasshouse: 2, market: 2 };
-    save.best = { harbor: 2140, glasshouse: 1680, market: 1925 };
-    save.completed = ['harbor', 'glasshouse', 'market'];
+    save.unlocked = 8;
+    save.stars = { harbor: 3, glasshouse: 2, market: 2, observatory: 3, bakery: 1, coral: 2, tram: 2 };
+    save.best = { harbor: 2140, glasshouse: 1680, market: 1925, observatory: 2210, bakery: 1240, coral: 1890, tram: 2015 };
+    save.completed = ['harbor', 'glasshouse', 'market', 'observatory', 'bakery', 'coral', 'tram'];
     screen = 'map';
-  } else if (SHOT === 'market') {
+  } else if (SHOT === 'tram' || SHOT === 'market') {
+    // Rainy Tram Depot: hint lantern glowing over a region + a drying ink blot.
     mode = 'campaign'; difficulty = 'classic';
-    startScene(2);
-    ['lantern', 'moon', 'fruit'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
-    G.score = 980; G.streak = 2; G.bestStreak = 2; G.clicks = 4; G.mistakes = 1;
-    G.timeLeft = 176; G.elapsed = 64; G.hints = 3;
-    G.hintTarget = 'price'; G.hintUntil = 1e9;
-    G.message = 'Hint: watch the pulsing ring…'; G.messageUntil = 1e9;
+    startScene(6);
+    ['route', 'signal', 'umbrella'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
+    G.score = 1125; G.streak = 3; G.bestStreak = 3; G.clicks = 5; G.mistakes = 1;
+    G.timeLeft = 168; G.elapsed = 72; G.hints = 2; G.hintsUsed = 1;
+    const pick = G.active.find((d) => d.id === 'poster');
+    G.hintTarget = 'poster'; G.hintUntil = 1e9;
+    G.hintRegion = { x: pick.x + (450 - pick.x) * 0.38, y: pick.y + (125 - pick.y) * 0.38, rx: 168, ry: 128 };
+    G.inkBlots.push({ x: 196, y: 440, side: 0, at: -0.4, drops: [{ a: 0.4, d: 22, r: 5 }, { a: 2.2, d: 28, r: 4 }, { a: 3.6, d: 18, r: 6 }, { a: 5.1, d: 30, r: 3.4 }, { a: 1.2, d: 12, r: 4.4 }] });
+    G.message = 'Hint lantern: it glows over one region…'; G.messageUntil = 1e9;
   } else if (SHOT === 'victory') {
+    // Winter Bookshop S-rank results with the ringed postcard.
     mode = 'campaign'; difficulty = 'classic';
-    startScene(0);
+    startScene(7);
     G.active.forEach((d, i) => { G.found.add(d.id); G.foundAt[d.id] = -10 - i; });
-    G.clicks = 9; G.mistakes = 0; G.hintsUsed = 0; G.bestStreak = 9; G.streak = 9;
-    G.elapsed = 96; G.timeLeft = 148; G.score = 2650; G.timeBonus = 36;
+    G.clicks = 10; G.mistakes = 0; G.hintsUsed = 0; G.bestStreak = 10; G.streak = 10;
+    G.elapsed = 118; G.timeLeft = 162; G.score = 3125; G.timeBonus = 40;
     finishScene(true);
     toasts = [];
-    G.score = 3390; G.timeBonusPts = 740;
+    G.score = 3935; G.timeBonusPts = 810;
     resultsAt = -10;
     spawnConfetti(90);
     confetti.forEach((c) => { c.y = Math.random() * 520; });
   } else if (SHOT === 'menu') {
+    save.unlocked = 9;
+    save.stars = { harbor: 3, glasshouse: 2, market: 2, observatory: 3, bakery: 2, coral: 2, tram: 3, bookshop: 2 };
+    save.completed = ['harbor', 'glasshouse', 'market', 'observatory', 'bakery', 'coral', 'tram', 'bookshop'];
     screen = 'menu';
+  } else if (SHOT === 'gallery') {
+    save.completed = ['harbor', 'glasshouse', 'market', 'observatory', 'bakery', 'coral', 'tram', 'bookshop'];
+    save.stars = { harbor: 3, glasshouse: 2, market: 2, observatory: 3, bakery: 2, coral: 2, tram: 3, bookshop: 2 };
+    screen = 'gallery';
   }
 }
 
@@ -698,6 +809,9 @@ window.__game = {
   get mistakes() { return G ? G.mistakes : 0; },
   get score() { return G ? G.score : 0; },
   get hints() { return G ? G.hints : 0; },
+  get par() { return G ? G.par : 0; },
+  get inkBlots() { return G ? G.inkBlots.length : 0; },
+  get hintRegion() { return G ? G.hintRegion : null; },
   get sceneId() { return G ? G.scene.id : null; },
   get paused() { return paused; },
   scenes: SCENES.map((s) => ({ id: s.id, name: s.name, diffs: s.diffs.length })),
