@@ -1,4 +1,4 @@
-// Twinlight Atelier — twelve procedural canvas-painted scenes.
+// Twinlight Atelier — fifteen procedural canvas-painted scenes.
 // Every painter takes (ctx, mutated, t): `mutated(id)` is true only on the
 // right-hand panel when that difference is active in this round, so the two
 // panels are pixel-identical except for the defined differences. Animation
@@ -1791,6 +1791,449 @@ function paintFair(ctx, M, t) {
   }
 }
 
+/* ---------------- 13. Sunset Vineyard ---------------- */
+function paintVineyard(ctx, M, t) {
+  ctx.fillStyle = grad(ctx, 0, 0, 0, PH, [[0, '#5b4b9e'], [0.34, '#e56b8c'], [0.58, '#ffb26b'], [1, '#ffe3a3']]);
+  ctx.fillRect(0, 0, PW, 300);
+  const sg = ctx.createRadialGradient(308, 252, 8, 308, 252, 120);
+  sg.addColorStop(0, 'rgba(255,214,110,0.95)'); sg.addColorStop(1, 'rgba(255,214,110,0)');
+  circ(ctx, 308, 252, 120, sg); circ(ctx, 308, 252, 44, '#ffd93b');
+  ctx.strokeStyle = '#f4a942'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(308, 252, 44, 0, Math.PI * 2); ctx.stroke();
+  cloud(ctx, 120 + Math.sin(t * 0.4) * 8, 66, 0.8, 'rgba(255,205,215,0.9)');
+  cloud(ctx, 470 + Math.cos(t * 0.33) * 9, 48, 0.62, 'rgba(255,220,200,0.85)');
+  cloud(ctx, 330, 116, 0.5, 'rgba(255,190,205,0.7)');
+  gull(ctx, 196, 96, 0.75, '#4a3566'); gull(ctx, 500, 128, 0.65, '#4a3566');
+  if (!M('bird')) gull(ctx, 420, 80, 1.0, '#4a3566'); // diff: bird missing
+  // rolling hills
+  poly(ctx, [[0, 300], [120, 238], [270, 282], [430, 244], [600, 286], [600, 340], [0, 340]], '#7a9e4f');
+  poly(ctx, [[0, 330], [180, 292], [380, 322], [600, 300], [600, 500], [0, 500]], '#5d8a3c');
+  // windmill on the left hill (diff: sail colour)
+  const wx = 110, wy = 118;
+  poly(ctx, [[wx - 34, 300], [wx + 34, 300], [wx + 18, 168], [wx - 18, 168]], '#f3e5cf');
+  ctx.fillStyle = '#c1443c'; ctx.fillRect(wx - 20, 158, 40, 12);
+  poly(ctx, [[wx - 24, 160], [wx + 24, 160], [wx, 132]], '#8d3b34');
+  ctx.fillStyle = 'rgba(176,137,104,0.55)';
+  ctx.fillRect(wx - 27, 216, 54, 9); ctx.fillRect(wx - 31, 250, 62, 9);
+  ctx.fillStyle = '#7a4a21'; ctx.fillRect(wx - 9, 262, 18, 38);
+  ctx.fillStyle = '#ffe9a8'; ctx.fillRect(wx - 12, 196, 10, 14); ctx.fillRect(wx + 4, 196, 10, 14);
+  ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 2; ctx.strokeRect(wx - 12, 196, 10, 14); ctx.strokeRect(wx + 4, 196, 10, 14);
+  const rot = t * 0.35;
+  for (let i = 0; i < 4; i++) {
+    const a = rot + i * Math.PI / 2;
+    const ex = wx + Math.cos(a) * 62, ey = wy + Math.sin(a) * 62;
+    line(ctx, wx, wy, ex, ey, '#6d4c2f', 5);
+    const px2 = Math.cos(a + Math.PI / 2) * 15, py2 = Math.sin(a + Math.PI / 2) * 15;
+    poly(ctx, [[wx + Math.cos(a) * 20, wy + Math.sin(a) * 20], [ex, ey], [ex + px2, ey + py2],
+      [wx + Math.cos(a) * 20 + px2, wy + Math.sin(a) * 20 + py2]], i === 0 && M('sails') ? '#12a5a5' : '#fff3da');
+    ctx.strokeStyle = 'rgba(109,76,47,0.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+  circ(ctx, wx, wy, 9, '#8d5a2b'); circ(ctx, wx, wy, 4, '#ffd93b');
+  // farmhouse right (diff: a window goes dark)
+  const fx = 478, fy = 252;
+  ctx.fillStyle = '#fff1d6'; ctx.fillRect(fx, fy, 96, 66);
+  poly(ctx, [[fx - 10, fy + 2], [fx + 106, fy + 2], [fx + 48, fy - 38]], '#b5443c');
+  ctx.fillStyle = '#8d5a2b'; ctx.fillRect(fx + 66, fy - 34, 14, 26);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (let i = 0; i < 3; i++) circ(ctx, fx + 73 + Math.sin(t * 1.3 + i * 2) * 4, fy - 44 - i * 15, 7 + i * 3, 'rgba(255,240,230,0.65)');
+  ctx.fillStyle = '#7a4a21'; ctx.fillRect(fx + 40, fy + 30, 18, 36);
+  circ(ctx, fx + 54, fy + 49, 2.4, '#ffd93b');
+  const winLit = !M('window');
+  ctx.fillStyle = winLit ? '#ffe9a8' : '#3c4a5a'; ctx.fillRect(fx + 12, fy + 16, 18, 20);
+  ctx.fillStyle = '#ffe9a8'; ctx.fillRect(fx + 68, fy + 16, 18, 20);
+  ctx.strokeStyle = '#8d5a2b'; ctx.lineWidth = 2.4; ctx.strokeRect(fx + 12, fy + 16, 18, 20); ctx.strokeRect(fx + 68, fy + 16, 18, 20);
+  line(ctx, fx + 21, fy + 16, fx + 21, fy + 36, '#8d5a2b', 2); line(ctx, fx + 77, fy + 16, fx + 77, fy + 36, '#8d5a2b', 2);
+  flowers(ctx, fx + 20, fy + 58, 5, ['#ff5964', '#ffd93b', '#ff8fa3'], mulberry32(77), 52);
+  // vine rows in perspective
+  const rng = mulberry32(913);
+  for (let rI = 0; rI < 7; rI++) {
+    const bx = 30 + rI * 92;
+    ctx.strokeStyle = 'rgba(74,52,28,0.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(300 + (bx - 300) * 0.24, 330); ctx.lineTo(bx, 500); ctx.stroke();
+    for (let k = 0; k < 5; k++) {
+      const f = k / 4, vx = 300 + (bx - 300) * (0.24 + f * 0.76), vy = 332 + f * 158, s = 0.45 + f * 0.95;
+      line(ctx, vx, vy + 16 * s, vx, vy - 22 * s, '#5d4037', 4 * s);
+      for (let leaf = 0; leaf < 7; leaf++) {
+        const la = leaf / 7 * Math.PI * 2 + rI;
+        circ(ctx, vx + Math.cos(la) * 17 * s, vy - 22 * s + Math.sin(la) * 10 * s, 10.5 * s,
+          ['#3e7d3a', '#4c9440', '#66b04e', '#2f6b34'][(leaf + rI) % 4]);
+      }
+      // grape clusters (diff: foreground cluster missing)
+      const hideGrapes = rI === 1 && k === 3 && M('grapes');
+      if (!hideGrapes && (rI + k) % 2 === 0) {
+        const gx = vx + 13 * s, gy = vy - 8 * s;
+        for (const [dx, dy] of [[0, 0], [-6, 6], [6, 6], [-3, 13], [4, 13], [0, 20]])
+          circ(ctx, gx + dx * s, gy + dy * s, 4.6 * s, (dx + dy) % 3 ? '#7b2ff7' : '#9d4edd');
+        circ(ctx, gx - 2 * s, gy - 2 * s, 1.6 * s, 'rgba(255,255,255,0.8)');
+      }
+    }
+  }
+  // scarecrow centre (diff: hat colour)
+  const sx = 300, sy = 300;
+  line(ctx, sx, sy + 74, sx, sy - 30, '#6d4c2f', 6);
+  line(ctx, sx - 46, sy + 2, sx + 46, sy - 8, '#6d4c2f', 5);
+  poly(ctx, [[sx - 26, sy + 46], [sx + 26, sy + 46], [sx + 17, sy - 24], [sx - 17, sy - 24]], '#e07b39');
+  ctx.save(); ctx.beginPath();
+  poly(ctx, [[sx - 26, sy + 46], [sx + 26, sy + 46], [sx + 17, sy - 24], [sx - 17, sy - 24]], null); ctx.clip();
+  ctx.fillStyle = 'rgba(193,68,60,0.75)';
+  for (let i = 0; i < 4; i++) ctx.fillRect(sx - 26, sy - 16 + i * 17, 52, 6);
+  for (let i = 0; i < 3; i++) ctx.fillRect(sx - 17 + i * 15, sy - 24, 6, 70);
+  ctx.restore();
+  ctx.fillStyle = '#c95f26'; ctx.fillRect(sx - 26, sy + 34, 52, 8);
+  for (let i = 0; i < 6; i++) line(ctx, sx - 14 + i * 6, sy - 22, sx - 18 + i * 7, sy - 8, '#e8c96a', 2.6);
+  for (const hx of [sx - 46, sx + 46]) for (let i = 0; i < 4; i++)
+    line(ctx, hx, sy + (hx < sx ? 2 : -8), hx + (hx < sx ? -9 : 9), sy + 8 + i * 5, '#e8c96a', 2.6);
+  circ(ctx, sx, sy - 40, 17, '#f2c49b');
+  circ(ctx, sx - 6, sy - 43, 2.2, '#263238'); circ(ctx, sx + 6, sy - 43, 2.2, '#263238');
+  ctx.strokeStyle = '#8d5a2b'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(sx, sy - 36, 7, 0.25, Math.PI - 0.25); ctx.stroke();
+  const hatCol = M('hat') ? '#12a5a5' : '#e8c96a';
+  ctx.fillStyle = hatCol; ctx.beginPath(); ctx.ellipse(sx, sy - 54, 27, 7, -0.06, 0, Math.PI * 2); ctx.fill();
+  poly(ctx, [[sx - 15, sy - 54], [sx + 15, sy - 54], [sx + 9, sy - 76], [sx - 9, sy - 76]], hatCol);
+  ctx.fillStyle = '#c1443c'; ctx.fillRect(sx - 14, sy - 60, 28, 6);
+  gull(ctx, sx + 40, sy - 34, 0.55, '#4a3566');
+  // dirt path + sign (diff: number)
+  poly(ctx, [[282, 500], [330, 500], [312, 384], [296, 384]], '#c9a06b');
+  line(ctx, 478, 356, 478, 318, '#6d4c2f', 6);
+  signBoard(ctx, 478, 302, 118, 36, '#5d4037', M('sign') ? 'VINE · 8' : 'VINE · 5', 19);
+  // barrels (diff: pattern) + crates (diff: one moved) + cat (diff: extra)
+  const barrel = (bx2, by2, dotted) => {
+    ctx.fillStyle = '#a06a35'; rr(ctx, bx2 - 24, by2 - 34, 48, 68, 12); ctx.fill();
+    ctx.strokeStyle = '#6d4c2f'; ctx.lineWidth = 3; rr(ctx, bx2 - 24, by2 - 34, 48, 68, 12); ctx.stroke();
+    if (dotted) { for (let i = 0; i < 8; i++) circ(ctx, bx2 - 14 + (i % 4) * 10, by2 - 18 + Math.floor(i / 4) * 34, 4, '#ffd93b'); }
+    else { ctx.fillStyle = '#5d4037'; ctx.fillRect(bx2 - 24, by2 - 22, 48, 7); ctx.fillRect(bx2 - 24, by2 + 14, 48, 7); }
+    ctx.fillStyle = '#c98d4e'; ctx.beginPath(); ctx.ellipse(bx2, by2 - 34, 24, 7, 0, 0, Math.PI * 2); ctx.fill();
+  };
+  barrel(452, 452, M('barrel')); barrel(508, 460, false);
+  const crate = (cx2, cy2) => {
+    ctx.fillStyle = '#b07a3f'; rr(ctx, cx2 - 30, cy2 - 20, 60, 40, 5); ctx.fill();
+    ctx.strokeStyle = '#6d4c2f'; ctx.lineWidth = 3; rr(ctx, cx2 - 30, cy2 - 20, 60, 40, 5); ctx.stroke();
+    line(ctx, cx2 - 30, cy2 - 6, cx2 + 30, cy2 - 6, '#6d4c2f', 2.4);
+    line(ctx, cx2 - 30, cy2 + 8, cx2 + 30, cy2 + 8, '#6d4c2f', 2.4);
+    for (let i = 0; i < 6; i++) circ(ctx, cx2 - 20 + i * 8.4, cy2 - 22 + (i % 2) * 5, 6.4, i % 2 ? '#7b2ff7' : '#9d4edd');
+    circ(ctx, cx2 + 24, cy2 - 30, 7, '#4c9440');
+  };
+  crate(M('crate') ? 268 : 210, 452); crate(92, 462);
+  if (M('cat')) cat(ctx, 540, 414, 1.05, '#3c4a5a');
+  flowers(ctx, 60, 486, 7, ['#ff8fa3', '#ffd93b', '#ffffff'], rng, 110);
+  flowers(ctx, 540, 488, 6, ['#ff5964', '#ffd93b'], rng, 100);
+}
+
+/* ---------------- 14. Steam Train Viaduct ---------------- */
+function paintTrain(ctx, M, t) {
+  ctx.fillStyle = grad(ctx, 0, 0, 0, PH, [[0, '#7ec8f7'], [0.5, '#cdeffd'], [1, '#fff3da']]);
+  ctx.fillRect(0, 0, PW, 330);
+  circ(ctx, 540, 62, 30, '#ffd93b');
+  const sg = ctx.createRadialGradient(540, 62, 6, 540, 62, 74);
+  sg.addColorStop(0, 'rgba(255,224,130,0.9)'); sg.addColorStop(1, 'rgba(255,224,130,0)');
+  circ(ctx, 540, 62, 74, sg);
+  cloud(ctx, 130 + Math.sin(t * 0.5) * 10, 58, 0.85);
+  cloud(ctx, 360 + Math.cos(t * 0.4) * 12, 92, 0.6, 'rgba(255,255,255,0.8)');
+  gull(ctx, 250, 52, 0.7); gull(ctx, 452, 130, 0.6);
+  // snowy peaks
+  const peak = (px, py, w, h, col) => {
+    poly(ctx, [[px - w, py], [px + w, py], [px, py - h]], col);
+    poly(ctx, [[px - w * 0.3, py - h * 0.7], [px + w * 0.3, py - h * 0.7], [px, py - h]], '#ffffff');
+    poly(ctx, [[px - w * 0.16, py - h * 0.52], [px + w * 0.05, py - h * 0.66], [px + w * 0.2, py - h * 0.5]], 'rgba(255,255,255,0.85)');
+  };
+  peak(90, 300, 150, 215, '#7d9bb5'); peak(300, 308, 175, 255, '#6888a6'); peak(510, 300, 155, 200, '#84a5bd');
+  poly(ctx, [[0, 330], [150, 282], [330, 318], [600, 288], [600, 500], [0, 500]], '#4c8a52');
+  // gorge + river
+  poly(ctx, [[120, 500], [215, 356], [385, 356], [480, 500]], '#2f6b4f');
+  ctx.fillStyle = grad(ctx, 0, 380, 0, 500, [[0, '#4ecdc4'], [1, '#1593c9']]);
+  poly(ctx, [[252, 500], [288, 392], [322, 392], [356, 500]], '#2ec4e6');
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const ry = 404 + i * 14, off = Math.sin(t * 2.4 + i * 1.9) * 5;
+    ctx.beginPath(); ctx.moveTo(292 + off - i * 2, ry); ctx.quadraticCurveTo(306 + off, ry - 5, 320 + off + i * 2, ry); ctx.stroke();
+  }
+  for (let i = 0; i < 9; i++) pine(ctx, 26 + i * 26, 372 + (i % 3) * 34, 0.75 + (i % 2) * 0.3);
+  for (let i = 0; i < 8; i++) pine(ctx, 420 + i * 25, 366 + (i % 3) * 36, 0.8 + (i % 2) * 0.28);
+  // viaduct arches
+  ctx.fillStyle = '#b08968'; ctx.fillRect(0, 252, PW, 104);
+  ctx.fillStyle = '#97744f'; ctx.fillRect(0, 252, PW, 14);
+  for (let i = 0; i < 5; i++) {
+    const ax = 62 + i * 120;
+    ctx.fillStyle = '#3d6b57';
+    ctx.beginPath(); ctx.moveTo(ax - 40, 356); ctx.lineTo(ax - 40, 308);
+    ctx.arc(ax, 308, 40, Math.PI, 0); ctx.lineTo(ax + 40, 356); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 5; ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(90,60,30,0.35)'; ctx.lineWidth = 2;
+  for (let y = 282; y < 356; y += 18) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); }
+  // track
+  ctx.fillStyle = '#5d4037'; ctx.fillRect(0, 244, PW, 9);
+  for (let x = 8; x < PW; x += 26) { ctx.fillStyle = '#7a4a21'; ctx.fillRect(x, 240, 14, 6); }
+  line(ctx, 0, 242, PW, 242, '#90a4ae', 3.4);
+  // steam puffs (diff: fewer rings)
+  const puffs = M('smoke') ? 3 : 6;
+  for (let i = 0; i < puffs; i++) {
+    const f = (t * 0.55 + i / 6) % 1;
+    circ(ctx, 118 - f * 66, 138 - f * 62, 9 + f * 21, `rgba(255,255,255,${0.95 - f * 0.5})`);
+    ctx.strokeStyle = `rgba(120,150,175,${0.55 - f * 0.3})`; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(118 - f * 66, 138 - f * 62, 9 + f * 21, 0, Math.PI * 2); ctx.stroke();
+  }
+  // locomotive (diffs: boiler colour, flag missing)
+  const ly = 196;
+  ctx.fillStyle = '#263238'; rr(ctx, 96, ly + 18, 128, 26, 7); ctx.fill();
+  ctx.fillStyle = M('boiler') ? '#7b2ff7' : '#c1443c'; rr(ctx, 108, ly - 12, 82, 34, 15); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; rr(ctx, 114, ly - 8, 70, 8, 4); ctx.fill();
+  ctx.fillStyle = '#263238'; ctx.fillRect(104, ly - 34, 15, 24);
+  poly(ctx, [[100, ly - 34], [123, ly - 34], [118, ly - 44], [105, ly - 44]], '#37474f');
+  circ(ctx, 150, ly - 16, 11, '#f4b942'); circ(ctx, 172, ly - 14, 8, '#ffd66e');
+  ctx.fillStyle = '#14666b'; rr(ctx, 192, ly - 42, 44, 64, 6); ctx.fill();
+  ctx.fillStyle = '#dff3ff'; rr(ctx, 200, ly - 34, 28, 26, 4); ctx.fill();
+  circ(ctx, 214, ly - 20, 7.5, '#f2c49b');
+  poly(ctx, [[204, ly - 27], [224, ly - 27], [220, ly - 36], [208, ly - 36]], '#263238');
+  ctx.fillStyle = '#0f4c50'; ctx.fillRect(188, ly - 48, 52, 8);
+  if (!M('flag')) { line(ctx, 212, ly - 48, 212, ly - 72, '#5d4037', 3.4);
+    poly(ctx, [[212, ly - 72], [238, ly - 65], [212, ly - 57]], '#e63946'); }
+  poly(ctx, [[96, ly + 44], [74, ly + 44], [96, ly + 22]], '#f4b942');
+  circ(ctx, 104, ly + 8, 8, '#ffe66d');
+  const wheel = (x, y, r) => {
+    circ(ctx, x, y, r, '#263238'); circ(ctx, x, y, r * 0.62, '#e63946');
+    for (let i = 0; i < 4; i++) { const a = t * 2.6 + i * Math.PI / 2;
+      line(ctx, x, y, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, '#ffd66e', 3); }
+    circ(ctx, x, y, r * 0.2, '#ffd93b');
+  };
+  wheel(122, ly + 42, 15); wheel(164, ly + 40, 19); wheel(212, ly + 42, 15);
+  // carriages (diffs: passenger missing, roof pattern)
+  const carriage = (cx2, col, dottedRoof, passengerGone) => {
+    ctx.fillStyle = col; rr(ctx, cx2, ly - 30, 96, 56, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(38,50,56,0.5)'; ctx.lineWidth = 2.4; rr(ctx, cx2, ly - 30, 96, 56, 8); ctx.stroke();
+    ctx.fillStyle = '#37474f'; rr(ctx, cx2 - 4, ly - 42, 104, 15, 7); ctx.fill();
+    if (dottedRoof) for (let i = 0; i < 6; i++) circ(ctx, cx2 + 10 + i * 16, ly - 34, 4.4, '#ffd93b');
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = '#dff3ff'; rr(ctx, cx2 + 9 + i * 31, ly - 20, 24, 28, 4); ctx.fill();
+      if (!(passengerGone && i === 1)) {
+        circ(ctx, cx2 + 21 + i * 31, ly - 6, 7, ['#f2c49b', '#c68642', '#8d5524'][i]);
+        poly(ctx, [[cx2 + 14 + i * 31, ly - 12], [cx2 + 28 + i * 31, ly - 12], [cx2 + 25 + i * 31, ly - 19], [cx2 + 17 + i * 31, ly - 19]],
+          ['#e63946', '#14666b', '#f4b942'][i]);
+      }
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(cx2, ly + 16, 96, 6);
+    wheel(cx2 + 20, ly + 42, 13); wheel(cx2 + 76, ly + 42, 13);
+  };
+  carriage(248, '#f4b942', false, M('passenger'));
+  carriage(356, '#12a5a5', M('roof'), false);
+  carriage(464, '#ff8fa3', false, false);
+  line(ctx, 236, ly + 26, 248, ly + 26, '#263238', 5);
+  line(ctx, 344, ly + 26, 356, ly + 26, '#263238', 5);
+  line(ctx, 452, ly + 26, 464, ly + 26, '#263238', 5);
+  // signal (diff: colour) — in front of last carriage gap, trackside
+  line(ctx, 566, 252, 566, 206, '#37474f', 5);
+  ctx.fillStyle = '#263238'; rr(ctx, 554, 176, 24, 38, 6); ctx.fill();
+  circ(ctx, 566, 187, 7, M('signal') ? '#ff5964' : '#5a6b74');
+  circ(ctx, 566, 203, 7, M('signal') ? '#5a6b74' : '#39d98a');
+  poly(ctx, [[508, 452], [592, 452], [578, 428], [524, 428]], '#8a9a8b');
+  // goat on the cliff (diff: extra)
+  if (M('goat')) {
+    const gx = 540, gy = 402;
+    ctx.fillStyle = '#f5f0e6'; ctx.beginPath(); ctx.ellipse(gx, gy, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
+    circ(ctx, gx + 24, gy - 13, 10, '#f5f0e6');
+    ctx.strokeStyle = '#b08968'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(gx + 20, gy - 24, 8, Math.PI * 0.9, Math.PI * 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(gx + 28, gy - 24, 8, Math.PI * 0.9, Math.PI * 1.9); ctx.stroke();
+    circ(ctx, gx + 27, gy - 14, 2, '#263238');
+    poly(ctx, [[gx + 20, gy - 4], [gx + 28, gy - 4], [gx + 24, gy + 8]], '#e8dcc4');
+    for (const dx of [-15, -6, 10, 18]) line(ctx, gx + dx, gy + 10, gx + dx, gy + 27, '#e8dcc4', 5);
+    line(ctx, gx - 23, gy - 6, gx - 32, gy - 16, '#f5f0e6', 5);
+    circ(ctx, gx - 4, gy - 2, 6, '#d9c9a8');
+  }
+  // platform foreground: sign (diff), suitcase (diff: moved), bench, lamp
+  ctx.fillStyle = '#c9a06b'; ctx.fillRect(0, 462, PW, 38);
+  ctx.strokeStyle = 'rgba(109,76,47,0.5)'; ctx.lineWidth = 2;
+  for (let x = 30; x < PW; x += 60) { ctx.beginPath(); ctx.moveTo(x, 462); ctx.lineTo(x, 500); ctx.stroke(); }
+  line(ctx, 96, 470, 96, 404, '#6d4c2f', 6);
+  signBoard(ctx, 96, 390, 132, 38, '#14666b', M('sign') ? 'LINE · 6' : 'LINE · 3', 20);
+  const suitcase = (x, y, col) => {
+    ctx.fillStyle = col; rr(ctx, x - 26, y - 18, 52, 36, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(38,50,56,0.55)'; ctx.lineWidth = 2.6; rr(ctx, x - 26, y - 18, 52, 36, 7); ctx.stroke();
+    ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(x, y - 18, 11, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x - 26, y - 3, 52, 6);
+    circ(ctx, x + 14, y + 9, 5, '#ffd93b');
+  };
+  suitcase(M('suitcase') ? 478 : 420, 452, '#e63946');
+  suitcase(300, 458, '#12a5a5');
+  ctx.fillStyle = '#8d5a2b'; ctx.fillRect(150, 446, 92, 9); ctx.fillRect(150, 428, 92, 8);
+  ctx.fillRect(158, 455, 8, 16); ctx.fillRect(226, 455, 8, 16);
+  cat(ctx, 196, 440, 0.85, '#f28c38');
+  lamp(ctx, 540, 472, 66, true, Math.sin(t * 1.6) * 2);
+  flowers(ctx, 40, 488, 6, ['#ff5964', '#ffd93b', '#ffffff'], mulberry32(31), 80);
+}
+
+/* ---------------- 15. Aurora Ice Rink ---------------- */
+function paintAurora(ctx, M, t) {
+  ctx.fillStyle = grad(ctx, 0, 0, 0, PH, [[0, '#0b1035'], [0.45, '#173a5e'], [0.72, '#1d5c63'], [1, '#dff6f2']]);
+  ctx.fillRect(0, 0, PW, 340);
+  const rng = mulberry32(2027);
+  for (let i = 0; i < 110; i++) {
+    const sx = rng() * PW, sy = rng() * 250;
+    circ(ctx, sx, sy, rng() * 1.7 + 0.5, `rgba(255,255,255,${0.35 + 0.6 * Math.abs(Math.sin(t * 1.8 + i * 2.3))})`);
+  }
+  // constellation (diff: one star out)
+  const cons = [[420, 52], [452, 38], [484, 58], [512, 44], [540, 66]];
+  ctx.strokeStyle = 'rgba(190,230,255,0.55)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); cons.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  cons.forEach(([x, y], i) => { if (!(i === 1 && M('star'))) { circ(ctx, x, y, 4.6, '#eaf7ff'); circ(ctx, x, y, 9, 'rgba(160,220,255,0.35)'); } });
+  circ(ctx, 76, 64, 26, '#ffeec2'); circ(ctx, 88, 56, 22, '#101740');
+  // aurora ribbons (diff: main ribbon colour)
+  const ribbon = (baseY, amp, colA, colB, phase) => {
+    const g = ctx.createLinearGradient(0, baseY - 46, 0, baseY + 66);
+    g.addColorStop(0, colA); g.addColorStop(1, colB);
+    ctx.fillStyle = g; ctx.beginPath();
+    for (let x = -20; x <= PW + 20; x += 20) {
+      const y = baseY + Math.sin(x * 0.012 + t * 0.7 + phase) * amp + Math.sin(x * 0.03 - t * 0.45 + phase) * 9;
+      x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    for (let x = PW + 20; x >= -20; x -= 20) {
+      const y = baseY + 58 + Math.sin(x * 0.012 + t * 0.7 + phase) * amp + Math.sin(x * 0.03 - t * 0.45 + phase) * 9;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+  };
+  ribbon(52, 18, M('aurora') ? 'rgba(205,110,255,0.85)' : 'rgba(80,255,200,0.85)',
+    M('aurora') ? 'rgba(255,90,200,0.06)' : 'rgba(64,220,255,0.06)', 0);
+  ribbon(104, 14, 'rgba(110,230,255,0.5)', 'rgba(90,120,255,0.05)', 2.1);
+  ribbon(144, 10, 'rgba(150,255,180,0.38)', 'rgba(150,255,180,0.04)', 4.2);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const ax2 = 16 + i * 23, sway = Math.sin(t * 0.9 + i * 1.3) * 7;
+    ctx.strokeStyle = M('aurora') ? 'rgba(255,150,230,0.35)' : 'rgba(140,255,215,0.4)';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(ax2 + sway, 34 + Math.sin(i * 2.1) * 12);
+    ctx.quadraticCurveTo(ax2 + sway + 6, 74, ax2 + sway - 4, 112 + Math.sin(i * 1.7 + t) * 10); ctx.stroke();
+  }
+  // snowy hills + pines
+  poly(ctx, [[0, 330], [130, 272], [290, 312], [450, 278], [600, 316], [600, 380], [0, 380]], '#cfe8f2');
+  for (let i = 0; i < 7; i++) pine(ctx, 196 + i * 34, 330 - (i % 2) * 8, 0.85, '#14424a', '#1b5a5e');
+  for (let i = 0; i < 4; i++) pine(ctx, 486 + i * 36, 326 - (i % 2) * 10, 0.95, '#14424a', '#1b5a5e');
+  pine(ctx, 24, 336, 1.05, '#14424a', '#1b5a5e');
+  // cabin left (diff: curtain pattern)
+  const cx2 = 56, cy2 = 306;
+  ctx.fillStyle = '#7a4a21'; ctx.fillRect(cx2, cy2, 108, 72);
+  ctx.strokeStyle = 'rgba(46,28,10,0.55)'; ctx.lineWidth = 2.4;
+  for (let y = cy2 + 14; y < cy2 + 72; y += 14) { ctx.beginPath(); ctx.moveTo(cx2, y); ctx.lineTo(cx2 + 108, y); ctx.stroke(); }
+  poly(ctx, [[cx2 - 12, cy2 + 4], [cx2 + 120, cy2 + 4], [cx2 + 54, cy2 - 44]], '#5d3a1a');
+  poly(ctx, [[cx2 - 12, cy2 + 4], [cx2 + 120, cy2 + 4], [cx2 + 54, cy2 - 44]], 'rgba(255,255,255,0.0)');
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx2 - 8, cy2 + 2); ctx.lineTo(cx2 + 54, cy2 - 42); ctx.lineTo(cx2 + 116, cy2 + 2); ctx.stroke();
+  ctx.fillStyle = '#8d5a2b'; ctx.fillRect(cx2 + 82, cy2 - 40, 15, 30);
+  for (let i = 0; i < 3; i++) circ(ctx, cx2 + 90 + Math.sin(t * 1.4 + i * 2) * 5, cy2 - 52 - i * 16, 7 + i * 3.4, 'rgba(235,245,255,0.7)');
+  ctx.fillStyle = '#4a2f16'; ctx.fillRect(cx2 + 66, cy2 + 30, 24, 42);
+  circ(ctx, cx2 + 85, cy2 + 52, 2.6, '#ffd93b');
+  ctx.fillStyle = '#ffe9a8'; rr(ctx, cx2 + 14, cy2 + 16, 36, 34, 4); ctx.fill();
+  if (M('curtain')) { for (let i = 0; i < 6; i++) circ(ctx, cx2 + 22 + (i % 3) * 11, cy2 + 25 + Math.floor(i / 3) * 15, 3.6, '#e63946'); }
+  else { ctx.fillStyle = '#e63946'; ctx.fillRect(cx2 + 14, cy2 + 16, 9, 34); ctx.fillRect(cx2 + 41, cy2 + 16, 9, 34); }
+  ctx.strokeStyle = '#4a2f16'; ctx.lineWidth = 3; rr(ctx, cx2 + 14, cy2 + 16, 36, 34, 4); ctx.stroke();
+  line(ctx, cx2 + 32, cy2 + 16, cx2 + 32, cy2 + 50, '#4a2f16', 2.4);
+  // string lights over the rink (diff: one lantern missing)
+  ctx.strokeStyle = 'rgba(10,20,40,0.9)'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(170, 238); ctx.quadraticCurveTo(330, 306, 492, 232); ctx.stroke();
+  line(ctx, 170, 330, 170, 238, '#37474f', 5); line(ctx, 492, 330, 492, 232, '#37474f', 5);
+  const bulbCols = ['#ff5964', '#ffd93b', '#4ecdc4', '#ff8fa3', '#95d5b2', '#ff9f1c', '#b388ff'];
+  for (let i = 0; i < 9; i++) {
+    if (i === 1 && M('lantern')) continue;
+    const f = (i + 0.5) / 9;
+    const px = (1 - f) * (1 - f) * 170 + 2 * (1 - f) * f * 330 + f * f * 492;
+    const py = (1 - f) * (1 - f) * 238 + 2 * (1 - f) * f * 306 + f * f * 232;
+    const sway = Math.sin(t * 1.9 + i * 1.5) * 2.6;
+    line(ctx, px, py, px + sway, py + 10, 'rgba(10,20,40,0.9)', 2.2);
+    circ(ctx, px + sway, py + 20, 16, 'rgba(255,214,110,0.4)');
+    circ(ctx, px + sway, py + 20, i === 1 ? 10.5 : 8.4, bulbCols[i % 7]);
+    circ(ctx, px + sway - 3, py + 16, 2.6, 'rgba(255,255,255,0.9)');
+  }
+  // frozen lake rink
+  ctx.fillStyle = grad(ctx, 0, 352, 0, 500, [[0, '#eaf7fb'], [0.4, '#bfe6f2'], [1, '#8fd0e8']]);
+  ctx.beginPath(); ctx.ellipse(316, 436, 292, 66, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(316, 436, 292, 66, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,102,107,0.4)'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.ellipse(316, 436, 196, 42, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(316, 436, 92, 20, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2.2;
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2 + 0.4;
+    ctx.beginPath(); ctx.arc(316 + Math.cos(a) * 140, 436 + Math.sin(a) * 32, 26, a, a + 1.5); ctx.stroke();
+  }
+  // aurora reflection streaks
+  for (let i = 0; i < 10; i++) {
+    const rx = 90 + i * 48, off = Math.sin(t * 1.6 + i * 1.8) * 6;
+    ctx.fillStyle = i % 2 ? 'rgba(64,255,190,0.28)' : 'rgba(90,220,255,0.3)';
+    rr(ctx, rx + off, 404 + (i % 3) * 22, 34, 5, 3); ctx.fill();
+  }
+  // skaters (diff: centre scarf colour)
+  const skater = (x, y, s, coat, scarf, flip) => {
+    const bob = Math.sin(t * 2.2 + x) * 2;
+    line(ctx, x, y + bob, x - 13 * s * flip, y + 26 * s, '#263238', 5 * s);
+    line(ctx, x, y + bob, x + 17 * s * flip, y + 22 * s, '#263238', 5 * s);
+    line(ctx, x - 19 * s * flip, y + 28 * s, x - 5 * s * flip, y + 28 * s, '#90a4ae', 3 * s);
+    line(ctx, x + 11 * s * flip, y + 24 * s, x + 25 * s * flip, y + 24 * s, '#90a4ae', 3 * s);
+    poly(ctx, [[x - 11 * s, y + 4 * s + bob], [x + 11 * s, y + 4 * s + bob], [x + 7 * s, y - 26 * s + bob], [x - 7 * s, y - 26 * s + bob]], coat);
+    line(ctx, x - 6 * s, y - 18 * s + bob, x - 24 * s * flip, y - 6 * s + bob, coat, 6 * s);
+    line(ctx, x + 6 * s, y - 18 * s + bob, x + 23 * s * flip, y - 26 * s + bob, coat, 6 * s);
+    circ(ctx, x, y - 36 * s + bob, 10 * s, '#f2c49b');
+    ctx.fillStyle = scarf; ctx.beginPath(); ctx.arc(x, y - 40 * s + bob, 10.5 * s, Math.PI, 0); ctx.fill();
+    circ(ctx, x, y - 50 * s + bob, 4.4 * s, '#ffffff');
+    ctx.strokeStyle = scarf; ctx.lineWidth = 6 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 8 * s, y - 27 * s + bob);
+    ctx.quadraticCurveTo(x - 26 * s * flip, y - 24 * s + bob + Math.sin(t * 3 + x) * 3, x - 34 * s * flip, y - 14 * s + bob); ctx.stroke();
+    circ(ctx, x + 4 * s * flip, y - 37 * s + bob, 1.8 * s, '#263238');
+  };
+  skater(196, 428, 0.92, '#14666b', '#ffd93b', 1);
+  skater(316, 404, 1.12, '#e63946', M('scarf') ? '#12a5a5' : '#ffd93b', 1);
+  skater(428, 440, 0.85, '#7b2ff7', '#ff8fa3', -1);
+  // sign (diff: number)
+  line(ctx, 512, 372, 512, 330, '#5d4037', 6);
+  signBoard(ctx, 512, 314, 122, 37, '#14666b', M('sign') ? 'RINK · 5' : 'RINK · 2', 20);
+  // snowman (diff: carrot nose missing)
+  const nx = 548, ny = 442;
+  circ(ctx, nx, ny, 27, '#ffffff'); circ(ctx, nx, ny - 38, 19, '#ffffff');
+  ctx.strokeStyle = 'rgba(120,170,200,0.7)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(nx, ny, 27, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(nx, ny - 38, 19, 0, Math.PI * 2); ctx.stroke();
+  circ(ctx, nx - 6, ny - 43, 2.4, '#263238'); circ(ctx, nx + 6, ny - 43, 2.4, '#263238');
+  if (!M('nose')) poly(ctx, [[nx, ny - 38], [nx + 24, ny - 34], [nx, ny - 32]], '#f28c38');
+  ctx.fillStyle = '#e63946'; rr(ctx, nx - 15, ny - 26, 30, 9, 4); ctx.fill();
+  ctx.fillRect(nx + 6, ny - 20, 9, 22);
+  circ(ctx, nx, ny - 8, 3, '#263238'); circ(ctx, nx, ny + 6, 3, '#263238');
+  line(ctx, nx - 22, ny - 14, nx - 44, ny - 30, '#6d4c2f', 4.4);
+  line(ctx, nx + 22, ny - 14, nx + 42, ny - 34, '#6d4c2f', 4.4);
+  ctx.fillStyle = '#263238'; ctx.fillRect(nx - 17, ny - 62, 34, 6); ctx.fillRect(nx - 11, ny - 82, 22, 21);
+  // sled (diff: moved) + penguin (diff: extra)
+  const sled = (x, y) => {
+    ctx.strokeStyle = '#8d5a2b'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 34, y + 14); ctx.lineTo(x + 30, y + 14);
+    ctx.quadraticCurveTo(x + 46, y + 14, x + 44, y - 2); ctx.stroke();
+    ctx.fillStyle = '#c1443c'; rr(ctx, x - 32, y - 2, 66, 10, 4); ctx.fill();
+    ctx.fillStyle = '#e07b39'; ctx.fillRect(x - 32, y - 12, 10, 12); ctx.fillRect(x + 8, y - 12, 10, 12);
+    line(ctx, x + 40, y + 2, x + 58, y - 12, '#5d4037', 2.6);
+  };
+  sled(M('sled') ? 196 : 120, 458);
+  if (M('penguin')) {
+    const px = 452, py = 452, wob = Math.sin(t * 3.2) * 2.4;
+    ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.ellipse(px + wob, py - 24, 17, 26, wob * 0.02, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(px + wob, py - 18, 11, 18, 0, 0, Math.PI * 2); ctx.fill();
+    circ(ctx, px + wob - 5, py - 42, 2.6, '#ffffff'); circ(ctx, px + wob + 5, py - 42, 2.6, '#ffffff');
+    circ(ctx, px + wob - 5, py - 42, 1.3, '#263238'); circ(ctx, px + wob + 5, py - 42, 1.3, '#263238');
+    poly(ctx, [[px + wob - 4, py - 37], [px + wob + 4, py - 37], [px + wob, py - 31]], '#f4b942');
+    ctx.fillStyle = '#e63946'; rr(ctx, px + wob - 13, py - 34, 26, 8, 4); ctx.fill();
+    ctx.fillStyle = '#263238';
+    ctx.beginPath(); ctx.ellipse(px + wob - 19, py - 22, 6, 14, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(px + wob + 19, py - 22, 6, 14, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f4b942';
+    ctx.beginPath(); ctx.ellipse(px + wob - 8, py + 2, 8, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(px + wob + 8, py + 2, 8, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // falling snow
+  const srng = mulberry32(555);
+  for (let i = 0; i < 70; i++) {
+    const sx2 = (srng() * PW + t * 14 * (0.5 + srng())) % PW;
+    const sy2 = (srng() * PH + t * (26 + srng() * 30)) % PH;
+    circ(ctx, sx2, sy2, 1.6 + srng() * 2.2, 'rgba(255,255,255,0.85)');
+  }
+}
+
 export const SCENES = [
   {
     id: 'harbor', name: 'Harbor Dawn', sub: 'Sails, gulls, lighthouse', par: 150, paint: paintHarbor,
@@ -1960,4 +2403,47 @@ export const SCENES = [
       { id: 'hat', x: 366, y: 380, r: 30, type: 'colour', subtle: true, label: "Vendor's hat changed colour" },
     ],
   },
+  {
+    id: 'vineyard', name: 'Sunset Vineyard', sub: 'Windmill, vines, scarecrow', par: 175, paint: paintVineyard,
+    diffs: [
+      { id: 'sails', x: 110, y: 92, r: 52, type: 'colour', label: 'A windmill sail turned teal' },
+      { id: 'sign', x: 478, y: 302, r: 44, type: 'sign', label: 'Vineyard sign number changed' },
+      { id: 'hat', x: 300, y: 240, r: 38, type: 'colour', label: "Scarecrow's hat changed colour" },
+      { id: 'grapes', x: 171, y: 450, r: 40, type: 'missing', label: 'A grape cluster vanished' },
+      { id: 'barrel', x: 452, y: 452, r: 40, type: 'pattern', label: 'Barrel bands became gold dots' },
+      { id: 'cat', x: 540, y: 414, r: 34, type: 'extra', label: 'A vineyard cat appeared' },
+      { id: 'bird', x: 420, y: 80, r: 32, type: 'missing', label: 'A sunset bird flew away' },
+      { id: 'crate', x: 210, y: 452, altX: 268, altY: 452, r: 42, type: 'moved', label: 'The grape crate moved' },
+      { id: 'window', x: 490, y: 278, r: 30, type: 'missing', subtle: true, label: 'A farmhouse window went dark' },
+    ],
+  },
+  {
+    id: 'train', name: 'Steam Train Viaduct', sub: 'Steam, arches, river gorge', par: 175, paint: paintTrain,
+    diffs: [
+      { id: 'boiler', x: 150, y: 192, r: 46, type: 'colour', label: 'The boiler turned violet' },
+      { id: 'sign', x: 96, y: 390, r: 46, type: 'sign', label: 'Line sign number changed' },
+      { id: 'smoke', x: 92, y: 104, r: 48, type: 'missing', label: 'Steam puffs thinned out' },
+      { id: 'goat', x: 548, y: 414, r: 42, type: 'extra', label: 'A goat appeared on the cliff' },
+      { id: 'suitcase', x: 420, y: 452, altX: 478, altY: 452, r: 40, type: 'moved', label: 'The red suitcase moved' },
+      { id: 'flag', x: 224, y: 132, r: 32, type: 'missing', label: 'The cab flag vanished' },
+      { id: 'signal', x: 566, y: 194, r: 32, type: 'colour', label: 'The signal turned red' },
+      { id: 'passenger', x: 300, y: 190, r: 30, type: 'missing', subtle: true, label: 'A passenger got off' },
+      { id: 'roof', x: 408, y: 162, r: 38, type: 'pattern', subtle: true, label: 'Carriage roof gained gold dots' },
+    ],
+  },
+  {
+    id: 'aurora', name: 'Aurora Ice Rink', sub: 'Northern lights, skaters', par: 180, paint: paintAurora,
+    diffs: [
+      { id: 'aurora', x: 300, y: 76, r: 58, type: 'colour', label: 'The aurora turned violet-pink' },
+      { id: 'sign', x: 512, y: 314, r: 44, type: 'sign', label: 'Rink sign number changed' },
+      { id: 'penguin', x: 452, y: 428, r: 40, type: 'extra', label: 'A penguin joined the rink' },
+      { id: 'scarf', x: 316, y: 362, r: 40, type: 'colour', label: "Centre skater's scarf changed colour" },
+      { id: 'lantern', x: 238, y: 282, r: 34, type: 'missing', label: 'A string lantern went missing' },
+      { id: 'sled', x: 120, y: 452, altX: 196, altY: 452, r: 44, type: 'moved', label: 'The sled slid across the ice' },
+      { id: 'nose', x: 556, y: 406, r: 30, type: 'missing', subtle: true, label: 'Snowman lost its carrot nose' },
+      { id: 'curtain', x: 88, y: 339, r: 32, type: 'pattern', subtle: true, label: 'Cabin curtains turned polka-dot' },
+      { id: 'star', x: 452, y: 38, r: 30, type: 'missing', subtle: true, label: 'A constellation star went out' },
+    ],
+  },
+
 ];
