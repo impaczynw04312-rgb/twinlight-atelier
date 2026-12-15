@@ -56,13 +56,13 @@ export function star(ctx, x, y, r, filled, pop = 1) {
 
 export const ACHIEVEMENTS = [
   { id: 'first-find', icon: '◎', name: 'First Spot', desc: 'Find your first difference' },
-  { id: 'combo-5', icon: '🔥', name: 'Hot Streak', desc: 'Reach a ×5 combo streak' },
+  { id: 'combo-5', icon: '🏮', name: 'Lantern Streak', desc: 'Reach a 5-find lantern streak' },
   { id: 'flawless', icon: '✦', name: 'Flawless Eye', desc: 'Finish a scene with no mistakes' },
   { id: 's-rank', icon: 'S', name: 'S-Rank Artist', desc: 'Earn an S rating on any scene' },
   { id: 'three-scenes', icon: '▦', name: 'Gallery Regular', desc: 'Complete 3 different scenes' },
-  { id: 'all-scenes', icon: '♛', name: 'Master of Twins', desc: 'Complete all 6 scenes' },
+  { id: 'all-scenes', icon: '♛', name: 'Master of Twins', desc: 'Complete all 9 scenes' },
   { id: 'no-hints', icon: '👁', name: 'Unaided', desc: 'Finish a scene without hints' },
-  { id: 'speedy', icon: '⚡', name: 'Lightning Look', desc: 'Finish a scene in under 60 seconds' },
+  { id: 'speedy', icon: '⚡', name: 'Under Par', desc: 'Finish a scene inside its par time' },
   { id: 'daily', icon: '☀', name: 'Daily Devotee', desc: 'Complete a Daily scene' },
   { id: 'finds-25', icon: '✿', name: 'Keen Collector', desc: 'Find 25 differences in total' },
   { id: 'rush-3', icon: '⏱', name: 'Rush Hour', desc: 'Clear 3 Timed Rush scenes' },
