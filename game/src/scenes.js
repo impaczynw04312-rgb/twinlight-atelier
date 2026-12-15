@@ -1,4 +1,4 @@
-// Twinlight Atelier — nine procedural canvas-painted scenes.
+// Twinlight Atelier — twelve procedural canvas-painted scenes.
 // Every painter takes (ctx, mutated, t): `mutated(id)` is true only on the
 // right-hand panel when that difference is active in this round, so the two
 // panels are pixel-identical except for the defined differences. Animation
@@ -1228,6 +1228,569 @@ function paintFestival(ctx, M, t) {
   }
 }
 
+/* ---------------- 10. Alpine Ski Lodge ---------------- */
+function paintAlpine(ctx, M, t) {
+  ctx.fillStyle = grad(ctx, 0, 0, 0, PH, [[0, '#8ec9ee'], [0.45, '#cfeafb'], [0.72, '#ffe3ec'], [1, '#ffffff']]);
+  ctx.fillRect(0, 0, PW, PH);
+  const sg = ctx.createRadialGradient(528, 66, 6, 528, 66, 86);
+  sg.addColorStop(0, 'rgba(255,230,150,0.95)'); sg.addColorStop(1, 'rgba(255,230,150,0)');
+  circ(ctx, 528, 66, 86, sg); circ(ctx, 528, 66, 31, '#ffd93b');
+  const drift = (t * 5) % 700;
+  cloud(ctx, ((110 + drift) % 700) - 50, 56, 0.75);
+  cloud(ctx, ((400 + drift * 0.6) % 700) - 50, 96, 0.55, 'rgba(255,255,255,0.8)');
+  gull(ctx, 150, 118, 0.7, '#4a6a86'); gull(ctx, 196, 92, 0.55, '#4a6a86');
+  // jagged peaks with snow caps (diff: summit flag missing)
+  const peak = (pts, col) => { poly(ctx, pts, col); };
+  peak([[-20, 292], [92, 138], [176, 252], [238, 176], [330, 292]], '#7d9fc4');
+  peak([[196, 292], [302, 84], [404, 238], [462, 160], [560, 292]], '#6488b5');
+  peak([[420, 292], [516, 168], [620, 292]], '#87aacd');
+  const cap = (x, y, w, h) => poly(ctx, [[x - w, y + h], [x - w * 0.45, y + h * 0.55], [x - w * 0.18, y + h * 0.8], [x + w * 0.08, y + h * 0.5], [x + w * 0.38, y + h * 0.85], [x + w, y + h], [x, y]], '#ffffff');
+  cap(92, 138, 34, 44); cap(302, 84, 40, 52); cap(516, 168, 30, 40); cap(238, 176, 24, 32); cap(462, 160, 26, 34);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (const [x1, y1, x2, y2] of [[302, 136, 268, 220], [302, 136, 344, 226], [92, 182, 66, 248], [516, 208, 492, 262]]) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + 8, (y1 + y2) / 2, x2, y2); ctx.stroke();
+  }
+  if (!M('peakFlag')) {
+    line(ctx, 302, 84, 302, 54, '#5d4037', 3.4);
+    poly(ctx, [[302, 54], [330, 62], [302, 72]], '#e63946');
+    circ(ctx, 302, 52, 3.6, '#ffd93b');
+  }
+  // cable-car line + gondolas (diff: big cabin colour)
+  ctx.strokeStyle = 'rgba(38,58,80,0.85)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-6, 196); ctx.quadraticCurveTo(300, 128, 606, 92); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, 210); ctx.quadraticCurveTo(300, 144, 606, 108); ctx.stroke();
+  const gondola = (x, y, col, s = 1) => {
+    const sway = Math.sin(t * 1.3 + x) * 2.4;
+    line(ctx, x, y - 34 * s, x + sway, y - 12 * s, '#33475b', 4 * s);
+    ctx.fillStyle = col; rr(ctx, x + sway - 27 * s, y - 14 * s, 54 * s, 46 * s, 11 * s); ctx.fill();
+    ctx.fillStyle = '#dff3ff'; rr(ctx, x + sway - 20 * s, y - 7 * s, 40 * s, 22 * s, 6 * s); ctx.fill();
+    line(ctx, x + sway, y - 7 * s, x + sway, y + 15 * s, col, 4 * s);
+    circ(ctx, x + sway - 10 * s, y + 4 * s, 5 * s, '#f2c49b'); circ(ctx, x + sway + 11 * s, y + 4 * s, 5 * s, '#c68642');
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(x + sway - 27 * s, y + 24 * s, 54 * s, 7 * s);
+  };
+  gondola(118, 176, '#f4b942', 0.78);
+  gondola(452, 148, M('gondola') ? '#7b2ff7' : '#e63946', 1.08);
+  // pine forest band
+  const rng = mulberry32(1212);
+  for (let i = 0; i < 26; i++) {
+    const px = 8 + i * 24 + rng() * 10, py = 306 + rng() * 26, ps = 0.72 + rng() * 0.55;
+    pine(ctx, px, py, ps, i % 2 ? '#1c6650' : '#256f57', '#2f8a68');
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    poly(ctx, [[px - 9 * ps, py - 62 * ps], [px + 9 * ps, py - 62 * ps], [px, py - 82 * ps]], 'rgba(255,255,255,0.9)');
+  }
+  // snowy ground + ski slope sweeping down right
+  ctx.fillStyle = grad(ctx, 0, 308, 0, PH, [[0, '#ffffff'], [1, '#dceefb']]);
+  ctx.fillRect(0, 308, PW, PH - 308);
+  poly(ctx, [[318, 318], [600, 330], [600, 500], [392, 500], [330, 402]], '#eef7ff');
+  ctx.strokeStyle = 'rgba(140,190,230,0.75)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath(); ctx.moveTo(360 + i * 44, 330);
+    ctx.bezierCurveTo(392 + i * 40, 388, 420 + i * 36, 430, 452 + i * 30, 498); ctx.stroke();
+  }
+  // lodge (diffs: sign number, curtain pattern, chimney smoke)
+  const lx = 66, ly = 300;
+  ctx.fillStyle = 'rgba(120,160,200,0.35)'; ctx.beginPath(); ctx.ellipse(176, 452, 138, 18, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8a5a33'; ctx.fillRect(lx, ly + 44, 220, 104);
+  ctx.strokeStyle = 'rgba(70,42,18,0.55)'; ctx.lineWidth = 2.4;
+  for (let y = ly + 58; y < ly + 146; y += 15) line(ctx, lx, y, lx + 220, y, 'rgba(70,42,18,0.45)', 2.4);
+  poly(ctx, [[lx - 18, ly + 52], [lx + 238, ly + 52], [lx + 178, ly - 14], [lx + 42, ly - 14]], '#6d4525');
+  poly(ctx, [[lx - 18, ly + 52], [lx + 238, ly + 52], [lx + 196, ly + 14], [lx + 24, ly + 14]], '#ffffff');
+  ctx.fillStyle = '#7a4a3a'; ctx.fillRect(lx + 148, ly - 30, 30, 44);
+  ctx.fillStyle = '#5e3428'; ctx.fillRect(lx + 143, ly - 38, 40, 10);
+  const smokeRings = M('smoke') ? 1 : 4;
+  for (let i = 0; i < smokeRings; i++) circ(ctx, lx + 163 + Math.sin(t * 1.6 + i * 1.8) * 6 + i * 7, ly - 52 - i * 19 - ((t * 11) % 19), 7.5 + i * 3.6, `rgba(255,255,255,${0.85 - i * 0.16})`);
+  signBoard(ctx, 168, 322, 142, 36, '#14666b', M('sign') ? 'LODGE · 15' : 'LODGE · 12', 21);
+  // windows with curtains (left window is the pattern diff)
+  const lodgeWin = (x, y, patterned) => {
+    ctx.fillStyle = '#ffd66e'; rr(ctx, x, y, 52, 56, 6); ctx.fill();
+    ctx.save(); rr(ctx, x, y, 52, 56, 6); ctx.clip();
+    if (patterned && M('curtain')) {
+      ctx.fillStyle = '#e63946';
+      for (const [dx, dy] of [[10, 12], [26, 8], [42, 14], [14, 32], [34, 30], [24, 47], [44, 46]]) circ(ctx, x + dx, y + dy, 5.5, '#e63946');
+    } else if (patterned) {
+      ctx.fillStyle = '#e63946'; ctx.fillRect(x, y, 13, 56); ctx.fillRect(x + 39, y, 13, 56);
+      ctx.fillStyle = '#fff6ec'; ctx.fillRect(x + 4, y, 4, 56); ctx.fillRect(x + 44, y, 4, 56);
+    } else {
+      ctx.fillStyle = '#2a9d8f'; ctx.fillRect(x, y, 12, 56); ctx.fillRect(x + 40, y, 12, 56);
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 4; rr(ctx, x, y, 52, 56, 6); ctx.stroke();
+    line(ctx, x + 26, y, x + 26, y + 56, '#5d4037', 3);
+    ctx.fillStyle = '#ffffff'; rr(ctx, x - 4, y - 7, 60, 9, 4); ctx.fill();
+  };
+  lodgeWin(92, 352, true); lodgeWin(206, 352, false);
+  // door + wreath + skis leaning
+  ctx.fillStyle = '#5d4037'; rr(ctx, 152, 368, 42, 80, 8); ctx.fill();
+  ctx.strokeStyle = '#2e7d4f'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(173, 392, 13, 0, Math.PI * 2); ctx.stroke();
+  circ(ctx, 173, 379, 4.4, '#e63946'); circ(ctx, 162, 400, 3.6, '#ffd93b'); circ(ctx, 184, 400, 3.6, '#ffd93b');
+  circ(ctx, 186, 412, 3.6, '#ffd93b');
+  for (const [sx, col] of [[238, '#e63946'], [250, '#12a5a5']]) {
+    line(ctx, sx, 448, sx + 14, 372, col, 6);
+    line(ctx, sx + 14, 372, sx + 22, 362, col, 5);
+  }
+  // snowboard (diff: moved across the lodge front)
+  const board = (x, y) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(0.24);
+    ctx.fillStyle = '#ff9f1c'; rr(ctx, -11, -46, 22, 92, 11); ctx.fill();
+    ctx.fillStyle = '#7b2ff7'; rr(ctx, -11, -18, 22, 15, 4); ctx.fill(); rr(ctx, -11, 14, 22, 15, 4); ctx.fill();
+    circ(ctx, 0, -34, 5.5, '#ffffff');
+    ctx.restore();
+  };
+  if (M('snowboard')) board(58, 432); else board(294, 432);
+  // path lamps down the slope (diff: one goes dark)
+  lamp(ctx, 340, 392, 62, !M('lamp'));
+  lamp(ctx, 566, 372, 58, true);
+  // skiers (diff: centre skier's hat colour)
+  const skier = (x, y, suit, hat, s = 1) => {
+    ctx.strokeStyle = 'rgba(150,200,240,0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x - 26 * s, y + 16 * s, 15 * s, Math.PI * 0.9, Math.PI * 1.7); ctx.stroke();
+    line(ctx, x - 30 * s, y + 20 * s, x + 34 * s, y + 26 * s, '#e63946', 4.4 * s);
+    line(ctx, x - 26 * s, y + 27 * s, x + 38 * s, y + 33 * s, '#14666b', 4.4 * s);
+    line(ctx, x, y - 6 * s, x - 14 * s, y + 18 * s, '#264653', 7.5 * s);
+    line(ctx, x + 4 * s, y - 6 * s, x + 16 * s, y + 20 * s, '#264653', 7.5 * s);
+    ctx.fillStyle = suit; rr(ctx, x - 13 * s, y - 42 * s, 27 * s, 40 * s, 10 * s); ctx.fill();
+    line(ctx, x - 10 * s, y - 32 * s, x - 30 * s, y - 8 * s, suit, 7 * s);
+    line(ctx, x + 12 * s, y - 32 * s, x + 30 * s, y - 14 * s, suit, 7 * s);
+    line(ctx, x - 30 * s, y - 8 * s, x - 36 * s, y + 20 * s, '#5d4037', 3 * s);
+    line(ctx, x + 30 * s, y - 14 * s, x + 38 * s, y + 16 * s, '#5d4037', 3 * s);
+    circ(ctx, x, y - 54 * s, 11.5 * s, '#f2c49b');
+    ctx.fillStyle = hat; ctx.beginPath(); ctx.arc(x, y - 57 * s, 12 * s, Math.PI, 0); ctx.fill();
+    ctx.fillRect(x - 13 * s, y - 59 * s, 26 * s, 6 * s);
+    circ(ctx, x, y - 70 * s, 5 * s, '#ffffff');
+    ctx.fillStyle = '#264653'; rr(ctx, x - 10 * s, y - 56 * s, 20 * s, 7 * s, 3.5 * s); ctx.fill();
+  };
+  skier(468, 404, '#12a5a5', M('skierHat') ? '#ffd93b' : '#e63946', 1);
+  skier(392, 452, '#ff8fa3', '#7b2ff7', 0.82);
+  skier(548, 330, '#f4b942', '#14666b', 0.62);
+  // snowballs, sled, woodpile, fence
+  for (const [x, y, r] of [[120, 470, 15], [146, 478, 11], [104, 482, 9]]) { circ(ctx, x, y, r, '#ffffff'); ctx.strokeStyle = 'rgba(140,190,230,0.8)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.strokeStyle = '#8d5a2b'; ctx.lineWidth = 4;
+  for (let x = 316; x < 430; x += 28) { line(ctx, x, 470, x, 438, '#8d5a2b', 5); }
+  line(ctx, 310, 452, 436, 452, '#8d5a2b', 4); line(ctx, 310, 466, 436, 466, '#8d5a2b', 4);
+  for (let i = 0; i < 6; i++) { circ(ctx, 196 + (i % 3) * 24, 472 - Math.floor(i / 3) * 20, 11, '#c98f5f'); circ(ctx, 196 + (i % 3) * 24, 472 - Math.floor(i / 3) * 20, 5.5, '#e9c893'); }
+  // extra fox in the snow (diff)
+  if (M('fox')) {
+    const fx = 526, fy = 456;
+    ctx.fillStyle = '#f28c38';
+    ctx.beginPath(); ctx.ellipse(fx, fy, 26, 15, 0, 0, Math.PI * 2); ctx.fill();
+    circ(ctx, fx + 26, fy - 12, 13, '#f28c38');
+    poly(ctx, [[fx + 16, fy - 20], [fx + 20, fy - 34], [fx + 27, fy - 21]], '#f28c38');
+    poly(ctx, [[fx + 29, fy - 21], [fx + 36, fy - 33], [fx + 38, fy - 18]], '#f28c38');
+    poly(ctx, [[fx + 34, fy - 8], [fx + 48, fy - 3], [fx + 34, fy + 3]], '#fff6ec');
+    circ(ctx, fx + 30, fy - 14, 2.4, '#263238'); circ(ctx, fx + 47, fy - 3, 2.6, '#263238');
+    ctx.strokeStyle = '#f28c38'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx - 22, fy - 4); ctx.quadraticCurveTo(fx - 48, fy - 18, fx - 52, fy + 4); ctx.stroke();
+    circ(ctx, fx - 52, fy + 5, 8, '#fff6ec');
+    for (const dx of [-14, 12]) line(ctx, fx + dx, fy + 10, fx + dx, fy + 24, '#263238', 6);
+  }
+  // falling snow, identical in both panels
+  const srng = mulberry32(777);
+  for (let i = 0; i < 70; i++) {
+    const sx = (srng() * PW + t * (9 + srng() * 14)) % PW;
+    const sy = (srng() * PH + t * (26 + srng() * 30)) % PH;
+    circ(ctx, sx, sy, 1.6 + srng() * 2.4, 'rgba(255,255,255,0.92)');
+  }
+}
+
+/* ---------------- 11. Desert Oasis ---------------- */
+function paintOasis(ctx, M, t) {
+  ctx.fillStyle = grad(ctx, 0, 0, 0, PH, [[0, '#3a2a72'], [0.34, '#b84a7a'], [0.58, '#ff8c5a'], [0.78, '#ffc46b'], [1, '#ffe3a3']]);
+  ctx.fillRect(0, 0, PW, PH);
+  const rng = mulberry32(3131);
+  for (let i = 0; i < 46; i++) { const sx = rng() * PW, sy = rng() * 120; circ(ctx, sx, sy, rng() * 1.6 + 0.6, `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(t * 2 + i * 2.4))})`); }
+  // huge setting sun with banding
+  const sg = ctx.createRadialGradient(300, 238, 10, 300, 238, 190);
+  sg.addColorStop(0, 'rgba(255,214,110,0.9)'); sg.addColorStop(1, 'rgba(255,160,90,0)');
+  circ(ctx, 300, 238, 190, sg);
+  circ(ctx, 300, 238, 86, '#ffd66e');
+  ctx.save(); ctx.beginPath(); ctx.arc(300, 238, 86, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = '#ff9f5a'; ctx.fillRect(214, 262, 172, 13); ctx.fillRect(214, 288, 172, 17);
+  ctx.fillStyle = '#ff7b54'; ctx.fillRect(214, 312, 172, 14);
+  ctx.restore();
+  // birds (diff: one bird missing)
+  gull(ctx, 96, 92, 0.85, '#2c2160'); gull(ctx, 150, 66, 0.65, '#2c2160');
+  if (!M('bird')) gull(ctx, 430, 110, 1.0, '#2c2160');
+  gull(ctx, 492, 74, 0.7, '#2c2160'); gull(ctx, 540, 128, 0.55, '#2c2160');
+  // dune layers
+  const dune = (y, col, amp, ph) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, PH);
+    for (let x = 0; x <= PW; x += 20) ctx.lineTo(x, y + Math.sin(x / 118 + ph) * amp);
+    ctx.lineTo(PW, PH); ctx.closePath(); ctx.fill();
+  };
+  dune(286, '#e8905a', 20, 0.6);
+  dune(330, '#f2a65a', 24, 2.4);
+  ctx.strokeStyle = 'rgba(255,240,210,0.75)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); for (let x = 0; x <= PW; x += 20) { const y = 330 + Math.sin(x / 118 + 2.4) * 24; if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke();
+  dune(408, '#f7bc72', 18, 4.4);
+  // distant caravan silhouettes on the far dune
+  const miniCamel = (x, y, s) => {
+    ctx.fillStyle = 'rgba(90,45,60,0.75)';
+    ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - 4 * s, y - 9 * s, 8 * s, 6 * s, 0, 0, Math.PI * 2); ctx.fill();
+    line(ctx, x + 14 * s, y - 4 * s, x + 22 * s, y - 17 * s, 'rgba(90,45,60,0.75)', 5.5 * s);
+    for (const dx of [-11, 10]) line(ctx, x + dx * s, y + 6 * s, x + dx * s, y + 19 * s, 'rgba(90,45,60,0.75)', 4 * s);
+  };
+  miniCamel(96, 302, 0.8); miniCamel(150, 312, 0.65); miniCamel(196, 304, 0.72);
+  // palms (diff: date cluster missing on the tall palm)
+  const palm = (x, y, h, lean, dates) => {
+    ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + lean * 0.4, y - h * 0.6, x + lean, y - h); ctx.stroke();
+    ctx.strokeStyle = 'rgba(70,42,18,0.5)'; ctx.lineWidth = 2.6;
+    for (let i = 1; i < 6; i++) { const fy = y - h * i / 6, fx = x + lean * (i / 6) * (i / 6); line(ctx, fx - 6, fy, fx + 6, fy - 4, 'rgba(70,42,18,0.5)', 2.6); }
+    const tx = x + lean, ty = y - h;
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI * (0.06 + i * 0.125) + Math.sin(t * 1.2 + i) * 0.03;
+      const ex = tx + Math.cos(a) * 74, ey = ty - Math.sin(a) * 44 + 30;
+      ctx.strokeStyle = i % 2 ? '#1f9d63' : '#27b573'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + Math.cos(a) * 46, ty - Math.sin(a) * 46 - 8, ex, ey); ctx.stroke();
+    }
+    circ(ctx, tx - 7, ty + 8, 7, '#6d4c2f'); circ(ctx, tx + 8, ty + 9, 6.4, '#6d4c2f');
+    if (dates) for (let i = 0; i < 9; i++) circ(ctx, tx + 16 + (i % 3) * 9, ty + 16 + Math.floor(i / 3) * 10, 5, '#ff7b54');
+  };
+  palm(128, 402, 196, 26, !M('dates'));
+  palm(66, 420, 138, -18, true);
+  palm(548, 398, 160, -30, true);
+  // oasis pond with shimmer + reeds
+  ctx.fillStyle = 'rgba(160,90,40,0.35)'; ctx.beginPath(); ctx.ellipse(196, 466, 168, 34, 0, 0, Math.PI * 2); ctx.fill();
+  const pond = ctx.createRadialGradient(196, 458, 12, 196, 458, 160);
+  pond.addColorStop(0, '#7fe7dc'); pond.addColorStop(0.6, '#2ec4b6'); pond.addColorStop(1, '#1593a8');
+  ctx.fillStyle = pond; ctx.beginPath(); ctx.ellipse(196, 460, 158, 33, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,214,110,0.55)';
+  for (let i = 0; i < 7; i++) { rr(ctx, 150 + Math.sin(t * 2 + i * 1.6) * 10, 442 + i * 6, 66 - i * 6, 4, 2); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.6;
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(110 + i * 62, 466 + (i % 2) * 9, 20 + Math.sin(t * 2.2 + i * 2) * 4, 5.5, 0, 0, Math.PI * 2); ctx.stroke(); }
+  for (const rx of [52, 66, 330, 346]) {
+    for (let i = 0; i < 4; i++) line(ctx, rx + i * 5, 468, rx + i * 5 + Math.sin(t * 1.8 + i + rx) * 4, 428 - i * 5, '#1f9d63', 3.4);
+    circ(ctx, rx + 8, 424, 4.4, '#8a5a33');
+  }
+  // extra flamingo in the shallows (diff)
+  if (M('flamingo')) {
+    const fx = 208, fy = 446;
+    line(ctx, fx, fy + 8, fx - 3, fy + 30, '#e85d75', 3.6);
+    line(ctx, fx + 7, fy + 8, fx + 15, fy + 20, '#e85d75', 3.6);
+    line(ctx, fx + 15, fy + 20, fx + 10, fy + 30, '#e85d75', 3.6);
+    ctx.fillStyle = '#ff8fa3'; ctx.beginPath(); ctx.ellipse(fx, fy, 27, 16, -0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff70a6'; ctx.beginPath(); ctx.ellipse(fx - 4, fy - 2, 18, 10, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff8fa3'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx + 20, fy - 6); ctx.quadraticCurveTo(fx + 38, fy - 22, fx + 34, fy - 38); ctx.stroke();
+    circ(ctx, fx + 34, fy - 40, 8, '#ff8fa3');
+    poly(ctx, [[fx + 40, fy - 42], [fx + 54, fy - 36], [fx + 40, fy - 33]], '#fff6ec');
+    circ(ctx, fx + 36, fy - 42, 2, '#263238');
+  }
+  // sign post (diff: number)
+  line(ctx, 96, 438, 96, 376, '#6d4c2f', 7);
+  signBoard(ctx, 96, 394, 118, 34, '#7a2e4a', M('sign') ? 'OASIS · 6' : 'OASIS · 4', 19);
+  // cactus (diff: flower colour)
+  const cactus = (x, y, s, flower) => {
+    ctx.fillStyle = '#1f9d63';
+    rr(ctx, x - 13 * s, y - 86 * s, 26 * s, 88 * s, 13 * s); ctx.fill();
+    rr(ctx, x - 38 * s, y - 62 * s, 15 * s, 40 * s, 7 * s); ctx.fill();
+    ctx.fillRect(x - 38 * s, y - 34 * s, 27 * s, 13 * s);
+    rr(ctx, x + 24 * s, y - 74 * s, 15 * s, 46 * s, 7 * s); ctx.fill();
+    ctx.fillRect(x + 10 * s, y - 40 * s, 28 * s, 13 * s);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.2;
+    for (let i = -1; i <= 1; i++) line(ctx, x + i * 8 * s, y - 80 * s, x + i * 8 * s, y - 6 * s, 'rgba(255,255,255,0.45)', 2.2);
+    for (let p = 0; p < 6; p++) { const a = p / 6 * Math.PI * 2; circ(ctx, x + Math.cos(a) * 8 * s, y - 92 * s + Math.sin(a) * 8 * s, 6 * s, flower); }
+    circ(ctx, x, y - 92 * s, 5 * s, '#ffd93b');
+  };
+  cactus(52, 386, 0.92, M('cactusFlower') ? '#ffd93b' : '#ff70a6');
+  cactus(578, 452, 0.66, '#ff8fa3');
+  // hero camel (diff: saddle blanket colour)
+  const cx = 302, cy = 392;
+  ctx.fillStyle = 'rgba(160,90,40,0.35)'; ctx.beginPath(); ctx.ellipse(cx + 6, cy + 62, 86, 14, 0, 0, Math.PI * 2); ctx.fill();
+  for (const [dx, bend] of [[-42, -6], [-24, 8], [34, 6], [50, -8]]) {
+    line(ctx, cx + dx, cy + 16, cx + dx + bend, cy + 38, '#c98a4b', 11);
+    line(ctx, cx + dx + bend, cy + 38, cx + dx + bend * 0.4, cy + 60, '#c98a4b', 9);
+    ctx.fillStyle = '#8a5a33'; ctx.beginPath(); ctx.ellipse(cx + dx + bend * 0.4 + 4, cy + 62, 9, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#dda15e'; ctx.beginPath(); ctx.ellipse(cx, cy, 66, 34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx - 24, cy - 30, 24, 20, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx + 26, cy - 32, 25, 21, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#dda15e'; ctx.lineWidth = 21; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx + 56, cy - 12); ctx.quadraticCurveTo(cx + 84, cy - 44, cx + 80, cy - 78); ctx.stroke();
+  ctx.fillStyle = '#dda15e'; ctx.beginPath(); ctx.ellipse(cx + 88, cy - 84, 20, 12, 0.25, 0, Math.PI * 2); ctx.fill();
+  poly(ctx, [[cx + 74, cy - 94], [cx + 78, cy - 108], [cx + 86, cy - 95]], '#c98a4b');
+  circ(ctx, cx + 90, cy - 88, 3, '#263238');
+  ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx + 100, cy - 78, 7, 0.3, 2.2); ctx.stroke();
+  line(ctx, cx + 80, cy - 70, cx + 34, cy - 34, '#e63946', 3.4);
+  for (let i = 0; i < 4; i++) circ(ctx, cx + 72 - i * 11, cy - 63 + i * 8, 3.6, '#ffd93b');
+  ctx.strokeStyle = '#c98a4b'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(cx - 64, cy - 8); ctx.quadraticCurveTo(cx - 82, cy + 14, cx - 76, cy + 34); ctx.stroke();
+  circ(ctx, cx - 76, cy + 38, 6, '#8a5a33');
+  // saddle blanket between the humps
+  const blanket = M('saddle') ? '#12a5a5' : '#e63946';
+  poly(ctx, [[cx - 34, cy - 38], [cx + 38, cy - 38], [cx + 30, cy + 8], [cx - 26, cy + 8]], blanket);
+  ctx.strokeStyle = '#ffd93b'; ctx.lineWidth = 3.4; ctx.stroke();
+  for (let i = 0; i < 4; i++) poly(ctx, [[cx - 24 + i * 17, cy - 26], [cx - 15 + i * 17, cy - 14], [cx - 24 + i * 17, cy - 2], [cx - 33 + i * 17, cy - 14]], '#ffd93b');
+  for (let i = 0; i < 6; i++) line(ctx, cx - 24 + i * 12, cy + 8, cx - 24 + i * 12, cy + 19, '#ffd93b', 3);
+  ctx.fillStyle = '#7a2e4a'; rr(ctx, cx - 16, cy - 52, 34, 17, 6); ctx.fill();
+  // striped tent (diff: pattern stripes -> dots)
+  const tx = 472, ty = 430;
+  ctx.fillStyle = 'rgba(160,90,40,0.35)'; ctx.beginPath(); ctx.ellipse(tx, ty + 8, 104, 15, 0, 0, Math.PI * 2); ctx.fill();
+  poly(ctx, [[tx - 96, ty], [tx + 96, ty], [tx, ty - 128]], '#fff1d6');
+  ctx.save(); poly(ctx, [[tx - 96, ty], [tx + 96, ty], [tx, ty - 128]], null); ctx.clip();
+  if (M('tent')) {
+    for (const [dx, dy] of [[-58, -34], [-24, -52], [14, -44], [52, -30], [-38, -78], [2, -86], [38, -72], [-8, -112], [-70, -14], [70, -12], [0, -22]]) circ(ctx, tx + dx, ty + dy, 11, '#c1443c');
+  } else {
+    ctx.fillStyle = '#c1443c';
+    for (let i = -3; i <= 3; i++) poly(ctx, [[tx + i * 30 - 9, ty], [tx + i * 30 + 9, ty], [tx + i * 7, ty - 128]], '#c1443c');
+  }
+  ctx.restore();
+  poly(ctx, [[tx - 96, ty], [tx + 96, ty], [tx, ty - 128]], null);
+  ctx.strokeStyle = 'rgba(122,46,74,0.65)'; ctx.lineWidth = 3.4; ctx.stroke();
+  poly(ctx, [[tx - 27, ty], [tx + 27, ty], [tx, ty - 74]], '#5e2438');
+  poly(ctx, [[tx - 27, ty], [tx - 4, ty], [tx, ty - 74]], '#8a3a56');
+  line(ctx, tx, ty - 128, tx, ty - 152, '#6d4c2f', 4);
+  poly(ctx, [[tx, ty - 152], [tx + 30, ty - 144], [tx, ty - 134]], '#ffd93b');
+  for (const dx of [-96, 96]) line(ctx, tx + dx, ty, tx + dx * 1.22, ty + 18, 'rgba(90,55,25,0.8)', 3);
+  // lanterns on a rope from palm to tent
+  ctx.strokeStyle = 'rgba(60,30,50,0.8)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(386, 318); ctx.quadraticCurveTo(470, 352, 556, 312); ctx.stroke();
+  const lcols = ['#ff5964', '#ffd93b', '#4ecdc4', '#ff8fa3', '#ff9f1c'];
+  for (let i = 0; i < 5; i++) {
+    const ft = (i + 0.5) / 5;
+    const px = (1 - ft) * (1 - ft) * 386 + 2 * (1 - ft) * ft * 470 + ft * ft * 556;
+    const py = (1 - ft) * (1 - ft) * 318 + 2 * (1 - ft) * ft * 352 + ft * ft * 312;
+    const sway = Math.sin(t * 1.7 + i * 1.5) * 3;
+    circ(ctx, px + sway, py + 18, 19, 'rgba(255,205,110,0.42)');
+    ctx.fillStyle = lcols[i]; ctx.beginPath(); ctx.ellipse(px + sway, py + 18, 10, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5d4037'; ctx.fillRect(px + sway - 5, py + 3, 10, 4);
+  }
+  // woven rug in the foreground (diff: pattern)
+  ctx.save(); ctx.translate(345, 474); ctx.transform(1, 0, -0.18, 0.42, 0, 0);
+  ctx.fillStyle = '#7a2e4a'; rr(ctx, -72, -42, 144, 84, 8); ctx.fill();
+  ctx.save(); rr(ctx, -72, -42, 144, 84, 8); ctx.clip();
+  if (M('rug')) {
+    for (const [dx, dy] of [[-46, -20], [-14, -24], [20, -18], [50, -22], [-30, 8], [4, 4], [38, 10], [-52, 26], [56, 28]]) circ(ctx, dx, dy, 10, '#ffd93b');
+  } else {
+    ctx.fillStyle = '#ffd93b';
+    for (let i = -2; i <= 2; i++) poly(ctx, [[i * 30, -30], [i * 30 + 15, 0], [i * 30, 30], [i * 30 - 15, 0]], '#ffd93b');
+    ctx.fillStyle = '#2ec4b6'; ctx.fillRect(-72, -42, 144, 9); ctx.fillRect(-72, 33, 144, 9);
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#ffd93b'; ctx.lineWidth = 4; rr(ctx, -72, -42, 144, 84, 8); ctx.stroke();
+  ctx.restore();
+  // clay jars (diff: the tall jar moved)
+  const jar = (x, y, s, col) => {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(x, y, 15 * s, 19 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(x - 6 * s, y - 28 * s, 12 * s, 12 * s);
+    ctx.fillStyle = '#fff1d6'; ctx.fillRect(x - 15 * s, y - 4 * s, 30 * s, 5 * s);
+    circ(ctx, x, y + 8 * s, 4 * s, '#ffd93b');
+  };
+  jar(500, 466, 0.8, '#b85c38'); jar(548, 472, 0.62, '#8a5a33');
+  if (M('jar')) jar(392, 458, 1.05, '#14666b'); else jar(525, 452, 1.05, '#14666b');
+  // rocks, grass tufts, footprints
+  for (const [x, y, s] of [[150, 428, 1], [424, 452, 0.8], [586, 404, 0.9]]) {
+    poly(ctx, [[x - 22 * s, y], [x - 10 * s, y - 16 * s], [x + 12 * s, y - 19 * s], [x + 24 * s, y]], '#b08968');
+    poly(ctx, [[x - 10 * s, y - 16 * s], [x + 12 * s, y - 19 * s], [x + 4 * s, y - 4 * s]], '#c9a87c');
+  }
+  for (const gx of [84, 262, 408, 566]) for (let i = 0; i < 5; i++) line(ctx, gx + i * 6, 492, gx + i * 6 + Math.sin(t * 2 + i + gx) * 3, 470 - (i % 3) * 5, '#7fb069', 3);
+  ctx.fillStyle = 'rgba(160,90,40,0.5)';
+  for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(238 + i * 26, 486 - (i % 2) * 8, 8, 4.4, 0.4, 0, Math.PI * 2); ctx.fill(); }
+}
+
+/* ---------------- 12. Harvest Fairground ---------------- */
+function paintFair(ctx, M, t) {
+  ctx.fillStyle = grad(ctx, 0, 0, 0, PH, [[0, '#173a5e'], [0.42, '#2a6f8e'], [0.72, '#e8836b'], [1, '#ffc46b']]);
+  ctx.fillRect(0, 0, PW, PH);
+  const rng = mulberry32(60606);
+  for (let i = 0; i < 60; i++) { const sx = rng() * PW, sy = rng() * 170; circ(ctx, sx, sy, rng() * 1.6 + 0.6, `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(t * 2 + i * 2.1))})`); }
+  circ(ctx, 552, 58, 24, '#ffeec2');
+  circ(ctx, 563, 51, 20, '#1d4266');
+  cloud(ctx, 96, 62, 0.62, 'rgba(255,220,200,0.85)');
+  cloud(ctx, 438, 44, 0.5, 'rgba(255,220,200,0.7)');
+  // distant hills + tree line
+  poly(ctx, [[0, 318], [110, 258], [240, 300], [380, 262], [520, 302], [600, 278], [600, 340], [0, 340]], '#2e6b57');
+  for (let i = 0; i < 15; i++) pine(ctx, 14 + i * 42, 336, 0.62 + (i % 3) * 0.14, '#1c5546', '#26735c');
+  // ferris wheel (diff: top cabin colour)
+  const wx = 208, wy = 212, wr = 132;
+  line(ctx, wx - 74, 448, wx, wy, '#264653', 11);
+  line(ctx, wx + 74, 448, wx, wy, '#264653', 11);
+  line(ctx, wx - 52, 372, wx + 52, 372, '#264653', 7);
+  ctx.strokeStyle = '#ffd66e'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,246,236,0.85)'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.arc(wx, wy, wr - 26, 0, Math.PI * 2); ctx.stroke();
+  const cabinCols = ['#ff5964', '#ffd93b', '#4ecdc4', '#ff8fa3', '#95d5b2', '#ff9f1c', '#b388ff', '#4ea8de'];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2 - Math.PI / 2;
+    const px = wx + Math.cos(a) * wr, py = wy + Math.sin(a) * wr;
+    line(ctx, wx, wy, px, py, 'rgba(255,246,236,0.75)', 3.4);
+    const col = i === 0 && M('cabin') ? '#12a5a5' : cabinCols[i];
+    line(ctx, px, py, px, py + 12, '#264653', 4);
+    ctx.fillStyle = col; rr(ctx, px - 24, py + 10, 48, 38, 10); ctx.fill();
+    ctx.fillStyle = '#dff3ff'; rr(ctx, px - 17, py + 16, 34, 18, 5); ctx.fill();
+    circ(ctx, px - 8, py + 25, 4.6, '#f2c49b'); circ(ctx, px + 9, py + 25, 4.6, '#c68642');
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(px - 24, py + 42, 48, 6);
+  }
+  for (let i = 0; i < 32; i++) {
+    const a = i / 32 * Math.PI * 2;
+    const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * 3 + i * 1.7));
+    circ(ctx, wx + Math.cos(a) * wr, wy + Math.sin(a) * wr, 4.6, `rgba(255,214,110,${tw})`);
+  }
+  circ(ctx, wx, wy, 24, '#e63946');
+  circ(ctx, wx, wy, 15, '#ffd93b');
+  text(ctx, '★', wx, wy + 1, 19, '#c1443c', 'center', 900, SANS);
+  // string lights across the top (diff: one big bulb missing)
+  ctx.strokeStyle = 'rgba(20,30,50,0.85)'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(318, 84); ctx.quadraticCurveTo(458, 150, 600, 78); ctx.stroke();
+  const bulbCols = ['#ff5964', '#ffd93b', '#4ecdc4', '#ff8fa3', '#95d5b2', '#ff9f1c'];
+  for (let i = 0; i < 9; i++) {
+    if (i === 4 && M('bulb')) continue;
+    const ft = (i + 0.5) / 9;
+    const px = (1 - ft) * (1 - ft) * 318 + 2 * (1 - ft) * ft * 458 + ft * ft * 600;
+    const py = (1 - ft) * (1 - ft) * 84 + 2 * (1 - ft) * ft * 150 + ft * ft * 78;
+    const sway = Math.sin(t * 1.8 + i * 1.4) * 2.6;
+    line(ctx, px, py, px + sway, py + 11, 'rgba(20,30,50,0.85)', 2.2);
+    circ(ctx, px + sway, py + 21, 17, 'rgba(255,214,110,0.4)');
+    circ(ctx, px + sway, py + 21, i === 4 ? 11 : 8.6, bulbCols[i % 6]);
+    circ(ctx, px + sway - 3, py + 17, 2.8, 'rgba(255,255,255,0.85)');
+  }
+  // extra balloon bunch over the stalls (diff)
+  if (M('balloons')) {
+    const bx = 548, by = 196 + Math.sin(t * 1.7) * 4;
+    for (const [dx, dy, col] of [[-24, -30, '#ff5964'], [0, -46, '#ffd93b'], [24, -28, '#4ecdc4'], [-10, -12, '#b388ff'], [14, -8, '#ff8fa3']]) {
+      ctx.strokeStyle = 'rgba(255,246,236,0.85)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(bx, by + 30); ctx.quadraticCurveTo(bx + dx * 0.4, by + dy + 36, bx + dx, by + dy + 21); ctx.stroke();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx + dx, by + dy, 16, 20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(bx + dx - 5, by + dy - 7, 5, 8, -0.4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // fairground ground
+  ctx.fillStyle = grad(ctx, 0, 336, 0, PH, [[0, '#7fb069'], [1, '#4e8a52']]);
+  ctx.fillRect(0, 336, PW, PH - 336);
+  ctx.fillStyle = '#e9d8a6';
+  poly(ctx, [[196, 500], [318, 500], [292, 392], [238, 392]], '#e9d8a6');
+  const grng = mulberry32(4242);
+  ctx.strokeStyle = 'rgba(46,125,79,0.8)'; ctx.lineWidth = 2.6;
+  for (let i = 0; i < 42; i++) { const gx = grng() * PW, gy = 356 + grng() * 138; line(ctx, gx, gy, gx + 3, gy - 10, 'rgba(46,125,79,0.8)', 2.6); }
+  flowers(ctx, 52, 484, 7, ['#ff5964', '#ffd93b', '#ff8fa3'], mulberry32(99), 74);
+  flowers(ctx, 560, 486, 6, ['#ffd93b', '#ff8fa3', '#b388ff'], mulberry32(55), 66);
+  // ticket booth with pennant flag
+  const bx2 = 56, by2 = 366;
+  ctx.fillStyle = '#fff1d6'; rr(ctx, bx2, by2, 96, 96, 8); ctx.fill();
+  ctx.strokeStyle = '#c1443c'; ctx.lineWidth = 4; rr(ctx, bx2, by2, 96, 96, 8); ctx.stroke();
+  for (let i = 0; i < 5; i++) poly(ctx, [[bx2 - 6 + i * 22, by2], [bx2 + 16 + i * 22, by2], [bx2 + 10 + i * 22, by2 - 26], [bx2 + i * 22, by2 - 26]], i % 2 ? '#fff6ec' : '#e63946');
+  ctx.fillStyle = '#33566e'; rr(ctx, bx2 + 16, by2 + 22, 64, 42, 6); ctx.fill();
+  circ(ctx, bx2 + 48, by2 + 40, 11, '#f2c49b');
+  ctx.fillStyle = '#14666b'; rr(ctx, bx2 + 34, by2 + 50, 28, 16, 6); ctx.fill();
+  signBoard(ctx, bx2 + 48, by2 + 82, 88, 26, '#14666b', 'TICKETS', 15);
+  {
+    line(ctx, bx2 + 48, by2 - 26, bx2 + 48, by2 - 58, '#5d4037', 3.4);
+    const wave = Math.sin(t * 4) * 3;
+    poly(ctx, [[bx2 + 48, by2 - 58], [bx2 + 82, by2 - 50 + wave], [bx2 + 48, by2 - 40]], '#ffd93b');
+  }
+  // game stall right (diffs: sign number, awning pattern)
+  const sx = 384, sy = 330;
+  ctx.fillStyle = 'rgba(30,60,40,0.3)'; ctx.beginPath(); ctx.ellipse(482, 478, 118, 15, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8a5a33'; ctx.fillRect(sx, sy + 44, 196, 100);
+  ctx.strokeStyle = 'rgba(70,42,18,0.55)'; ctx.lineWidth = 2.4;
+  for (let y = sy + 60; y < sy + 142; y += 16) line(ctx, sx, y, sx + 196, y, 'rgba(70,42,18,0.45)', 2.4);
+  ctx.fillStyle = '#5e2438'; ctx.fillRect(sx + 14, sy + 58, 168, 52);
+  // prize shelves: plush bears + ducks
+  for (let i = 0; i < 4; i++) {
+    const px = sx + 38 + i * 42, py = sy + 86;
+    circ(ctx, px - 9, py - 16, 6, i % 2 ? '#ff8fa3' : '#c98f5f');
+    circ(ctx, px + 9, py - 16, 6, i % 2 ? '#ff8fa3' : '#c98f5f');
+    circ(ctx, px, py - 8, 12, i % 2 ? '#ffb3c1' : '#dda15e');
+    ctx.beginPath(); ctx.ellipse(px, py + 12, 13, 11, 0, 0, Math.PI * 2); ctx.fillStyle = i % 2 ? '#ff8fa3' : '#c98f5f'; ctx.fill();
+    circ(ctx, px - 4, py - 10, 1.9, '#263238'); circ(ctx, px + 4, py - 10, 1.9, '#263238');
+    circ(ctx, px, py - 3, 3.4, '#fff6ec');
+  }
+  line(ctx, sx + 12, sy + 104, sx + 184, sy + 104, '#ffd93b', 4);
+  // bottles to knock down on the counter
+  for (let i = 0; i < 5; i++) {
+    const px = sx + 30 + i * 36;
+    ctx.fillStyle = ['#2ec4b6', '#ff5964', '#ffd93b', '#4ea8de', '#95d5b2'][i];
+    rr(ctx, px - 8, sy + 118, 16, 26, 5); ctx.fill();
+    ctx.fillRect(px - 3.4, sy + 108, 6.8, 12);
+    circ(ctx, px, sy + 131, 3.4, '#fff6ec');
+  }
+  // awning (pattern diff)
+  ctx.save();
+  poly(ctx, [[sx - 12, sy + 46], [sx + 208, sy + 46], [sx + 186, sy + 2], [sx + 10, sy + 2]], '#fff6ec');
+  ctx.clip();
+  if (M('awning')) {
+    for (const [dx, dy] of [[30, 16], [74, 12], [118, 16], [162, 12], [52, 34], [96, 32], [140, 34], [182, 30], [8, 32]]) circ(ctx, sx + dx, sy + dy, 11, '#12a5a5');
+  } else {
+    ctx.fillStyle = '#12a5a5';
+    for (let i = 0; i < 6; i++) poly(ctx, [[sx - 12 + i * 38, sy + 46], [sx + 8 + i * 38, sy + 46], [sx + 18 + i * 34, sy + 2], [sx + 2 + i * 34, sy + 2]], '#12a5a5');
+  }
+  ctx.restore();
+  poly(ctx, [[sx - 12, sy + 46], [sx + 208, sy + 46], [sx + 186, sy + 2], [sx + 10, sy + 2]], null);
+  ctx.strokeStyle = 'rgba(20,80,80,0.6)'; ctx.lineWidth = 3; ctx.stroke();
+  for (let i = 0; i < 8; i++) circ(ctx, sx + 2 + i * 27, sy + 48, 9, i % 2 ? '#fff6ec' : '#12a5a5');
+  signBoard(ctx, 478, 284, 118, 36, '#c1443c', M('sign') ? 'FAIR · 9' : 'FAIR · 6', 21);
+  // popcorn cart + vendor (diffs: vendor hat colour, popcorn bucket moved)
+  const px2 = 286, py2 = 430;
+  ctx.fillStyle = 'rgba(30,60,40,0.3)'; ctx.beginPath(); ctx.ellipse(px2 + 20, py2 + 56, 78, 12, 0, 0, Math.PI * 2); ctx.fill();
+  // vendor behind the cart
+  circ(ctx, 366, 392, 12, '#c68642');
+  ctx.fillStyle = M('hat') ? '#2ee6a8' : '#ffd93b';
+  ctx.beginPath(); ctx.ellipse(366, 382, 19, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(355, 366, 22, 17);
+  ctx.fillStyle = '#e63946'; rr(ctx, 351, 404, 30, 44, 9); ctx.fill();
+  ctx.fillStyle = '#fff6ec'; ctx.fillRect(360, 404, 12, 44);
+  line(ctx, 354, 414, 332, 432, '#c68642', 7);
+  line(ctx, 378, 414, 392, 434, '#c68642', 7);
+  // cart body + glass case of popcorn
+  ctx.fillStyle = '#c1443c'; rr(ctx, px2 - 52, py2, 112, 46, 8); ctx.fill();
+  ctx.fillStyle = 'rgba(220,245,255,0.85)'; rr(ctx, px2 - 44, py2 - 44, 74, 46, 7); ctx.fill();
+  const prng = mulberry32(808);
+  for (let i = 0; i < 26; i++) circ(ctx, px2 - 38 + prng() * 62, py2 - 8 - prng() * 26, 5.4 + prng() * 3, i % 3 ? '#fff6ec' : '#ffd93b');
+  ctx.strokeStyle = '#7a2e2a'; ctx.lineWidth = 3.4; rr(ctx, px2 - 44, py2 - 44, 74, 46, 7); ctx.stroke();
+  text(ctx, 'POPCORN', px2 + 4, py2 + 24, 16, '#fff6ec', 'center', 900, SANS);
+  circ(ctx, px2 - 34, py2 + 52, 13, '#264653'); circ(ctx, px2 - 34, py2 + 52, 5.5, '#ffd93b');
+  circ(ctx, px2 + 42, py2 + 52, 13, '#264653'); circ(ctx, px2 + 42, py2 + 52, 5.5, '#ffd93b');
+  for (let i = 0; i < 5; i++) poly(ctx, [[px2 - 58 + i * 26, py2 - 44], [px2 - 32 + i * 26, py2 - 44], [px2 - 38 + i * 26, py2 - 66], [px2 - 52 + i * 26, py2 - 66]], i % 2 ? '#fff6ec' : '#ffd93b');
+  const bucket = (x, y) => {
+    poly(ctx, [[x - 17, y - 16], [x + 17, y - 16], [x + 12, y + 18], [x - 12, y + 18]], '#fff6ec');
+    ctx.save(); poly(ctx, [[x - 17, y - 16], [x + 17, y - 16], [x + 12, y + 18], [x - 12, y + 18]], null); ctx.clip();
+    ctx.fillStyle = '#e63946'; ctx.fillRect(x - 13, y - 16, 8, 34); ctx.fillRect(x + 5, y - 16, 8, 34);
+    ctx.restore();
+    for (const [dx, dy] of [[-11, -20], [0, -25], [11, -20], [-5, -16], [6, -15]]) circ(ctx, x + dx, y + dy, 7, '#fff3c4');
+  };
+  if (M('bucket')) bucket(358, 452); else bucket(300, 452);
+  // pumpkin stack + hay bales (diff: top pumpkin missing)
+  const pumpkin = (x, y, s) => {
+    ctx.fillStyle = '#f28c38'; ctx.beginPath(); ctx.ellipse(x, y, 21 * s, 16 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(160,80,20,0.65)'; ctx.lineWidth = 2.4;
+    for (const f of [-0.55, 0, 0.55]) { ctx.beginPath(); ctx.ellipse(x + f * 16 * s, y, 9 * s, 15 * s, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = '#2e7d4f'; rr(ctx, x - 3.4 * s, y - 22 * s, 7 * s, 9 * s, 3 * s); ctx.fill();
+  };
+  pumpkin(164, 468, 1.05); pumpkin(206, 472, 0.9);
+  if (!M('pumpkin')) pumpkin(186, 440, 0.82);
+  for (const [hx, hy] of [[520, 478]]) {
+    ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(hx, hy, 34, 17, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c98f2e'; ctx.lineWidth = 2.6;
+    for (const f of [-18, 0, 18]) { ctx.beginPath(); ctx.ellipse(hx + f, hy, 11, 15, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  // strolling visitors + a dog
+  const visitor = (x, y, col, s = 1) => {
+    circ(ctx, x, y - 44 * s, 9.5 * s, '#f2c49b');
+    ctx.fillStyle = col; rr(ctx, x - 10 * s, y - 35 * s, 20 * s, 34 * s, 8 * s); ctx.fill();
+    line(ctx, x - 4 * s, y, x - 8 * s, y + 22 * s, '#264653', 6.5 * s);
+    line(ctx, x + 5 * s, y, x + 10 * s, y + 22 * s, '#264653', 6.5 * s);
+    line(ctx, x + 9 * s, y - 28 * s, x + 20 * s, y - 12 * s, col, 6 * s);
+  };
+  visitor(238, 452, '#7b2ff7', 0.95);
+  visitor(452, 486, '#12a5a5', 0.8);
+  cat(ctx, 196, 486, 0.8, '#5b4a68');
+  // bunting from booth to stall
+  ctx.strokeStyle = 'rgba(20,30,50,0.7)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(152, 352); ctx.quadraticCurveTo(268, 398, 384, 344); ctx.stroke();
+  const bc = ['#ff5964', '#ffd93b', '#4ecdc4', '#ff8fa3', '#95d5b2'];
+  for (let i = 0; i < 9; i++) {
+    const ft = (i + 0.5) / 9;
+    const fx = (1 - ft) * (1 - ft) * 152 + 2 * (1 - ft) * ft * 268 + ft * ft * 384;
+    const fy = (1 - ft) * (1 - ft) * 352 + 2 * (1 - ft) * ft * 398 + ft * ft * 344;
+    poly(ctx, [[fx - 10, fy], [fx + 10, fy], [fx, fy + 18]], bc[i % 5]);
+  }
+}
+
 export const SCENES = [
   {
     id: 'harbor', name: 'Harbor Dawn', sub: 'Sails, gulls, lighthouse', par: 150, paint: paintHarbor,
@@ -1354,6 +1917,47 @@ export const SCENES = [
       { id: 'hat', x: 262, y: 252, r: 30, type: 'colour', subtle: true, label: "Guitarist's hat changed colour" },
       { id: 'smoke', x: 363, y: 268, r: 40, type: 'missing', subtle: true, label: 'Chimney smoke thinned out' },
       { id: 'tower', x: 518, y: 209, r: 42, type: 'pattern', subtle: true, label: 'Water-tower pattern: stripes to dots' },
+    ],
+  },
+  {
+    id: 'alpine', name: 'Alpine Ski Lodge', sub: 'Gondolas, skiers, fresh snow', par: 170, paint: paintAlpine,
+    diffs: [
+      { id: 'gondola', x: 452, y: 148, r: 44, type: 'colour', label: 'The gondola cabin turned violet' },
+      { id: 'peakFlag', x: 302, y: 68, r: 32, type: 'missing', label: 'The summit flag vanished' },
+      { id: 'sign', x: 168, y: 322, r: 44, type: 'sign', label: 'Lodge sign number changed' },
+      { id: 'fox', x: 526, y: 452, r: 40, type: 'extra', label: 'A fox appeared in the snow' },
+      { id: 'snowboard', x: 294, y: 432, altX: 58, altY: 432, r: 42, type: 'moved', label: 'The snowboard moved across the lodge' },
+      { id: 'lamp', x: 356, y: 344, r: 34, type: 'missing', label: 'A slope lamp went dark' },
+      { id: 'curtain', x: 118, y: 380, r: 36, type: 'pattern', subtle: true, label: 'Curtains turned polka-dot' },
+      { id: 'smoke', x: 232, y: 240, r: 40, type: 'missing', subtle: true, label: 'Chimney smoke thinned out' },
+      { id: 'skierHat', x: 468, y: 348, r: 30, type: 'colour', subtle: true, label: "Skier's hat changed colour" },
+    ],
+  },
+  {
+    id: 'oasis', name: 'Desert Oasis', sub: 'Camels, palms, sunset', par: 165, paint: paintOasis,
+    diffs: [
+      { id: 'tent', x: 472, y: 368, r: 56, type: 'pattern', label: 'Tent stripes became dots' },
+      { id: 'saddle', x: 302, y: 368, r: 44, type: 'colour', label: 'Camel saddle blanket changed colour' },
+      { id: 'dates', x: 168, y: 224, r: 36, type: 'missing', label: 'The date cluster vanished' },
+      { id: 'sign', x: 96, y: 394, r: 38, type: 'sign', label: 'Oasis sign number changed' },
+      { id: 'flamingo', x: 208, y: 440, r: 40, type: 'extra', label: 'A flamingo landed in the pond' },
+      { id: 'bird', x: 430, y: 110, r: 32, type: 'missing', label: 'A desert bird flew away' },
+      { id: 'jar', x: 525, y: 452, altX: 392, altY: 458, r: 38, type: 'moved', label: 'The tall clay jar moved' },
+      { id: 'cactusFlower', x: 52, y: 302, r: 30, type: 'colour', subtle: true, label: 'Cactus flower changed colour' },
+      { id: 'rug', x: 345, y: 474, r: 44, type: 'pattern', subtle: true, label: 'Rug diamonds became dots' },
+    ],
+  },
+  {
+    id: 'fair', name: 'Harvest Fairground', sub: 'Ferris wheel, prizes, popcorn', par: 175, paint: paintFair,
+    diffs: [
+      { id: 'cabin', x: 208, y: 102, r: 40, type: 'colour', label: 'Top ferris cabin turned teal' },
+      { id: 'bulb', x: 458, y: 132, r: 34, type: 'missing', label: 'A string-light bulb went missing' },
+      { id: 'balloons', x: 548, y: 168, r: 48, type: 'extra', label: 'Balloons appeared over the stalls' },
+      { id: 'sign', x: 478, y: 284, r: 42, type: 'sign', label: 'Fair sign number changed' },
+      { id: 'awning', x: 482, y: 354, r: 52, type: 'pattern', label: 'Stall awning: stripes to dots' },
+      { id: 'pumpkin', x: 186, y: 440, r: 36, type: 'missing', label: 'The top pumpkin vanished' },
+      { id: 'bucket', x: 300, y: 452, altX: 358, altY: 452, r: 34, type: 'moved', label: 'The popcorn bucket moved' },
+      { id: 'hat', x: 366, y: 380, r: 30, type: 'colour', subtle: true, label: "Vendor's hat changed colour" },
     ],
   },
 ];
