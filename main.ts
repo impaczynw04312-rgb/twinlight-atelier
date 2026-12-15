@@ -1,25 +1,26 @@
 // Twinlight Atelier — an original spot-the-difference game built for make.fun's
-// best-spot-the-difference-game contest. Twelve procedural canvas-painted scenes
+// best-spot-the-difference-game contest. Fifteen procedural canvas-painted scenes
 // (Harbor Dawn, The Glasshouse, Night Market, Observatory Hill, Bakery Lane,
 // Coral Cove, Rainy Tram Depot, Winter Bookshop, Festival Rooftops, Alpine Ski
-// Lodge, Desert Oasis, Harvest Fairground), each shown as twin side-by-side
+// Lodge, Desert Oasis, Harvest Fairground, Sunset Vineyard, Steam Train
+// Viaduct, Aurora Ice Rink), each shown as twin side-by-side
 // panels in walnut gallery frames (ORIGINAL / TWIN plaques) that differ only by
-// a defined set of 8-10 mutations — 108 in all: colour swaps, missing/extra
+// a defined set of 8-10 mutations — 135 in all: colour swaps, missing/extra
 // objects, sign text and number changes, pattern changes, moved objects,
 // open/closed, count changes. Click a difference on either panel and it is
 // ringed with a check badge on both, under a big "Found n/m - k remain" counter
 // with found pips and a difference-type tally (colour/missing/extra/moved/sign/
 // pattern) that also shows per-type journal mastery. Campaign with stars and
-// unlocks, a Grand Tour chaining all twelve scenes with cumulative score and
+// unlocks, a Grand Tour chaining all fifteen scenes with cumulative score and
 // gold/silver/bronze medals plus a finale tally, Timed Rush, a date-seeded
 // Daily and a no-clock Relaxed mode; Gentle/Classic/Expert difficulty (Gentle
 // hides the subtle differences), per-scene par times shown in the HUD and on
 // the scene map, an always-visible lantern-streak combo pill (streak count,
 // multiplier, progress to max), a difference journal collecting every find
-// ever made (108 total) with per-scene cards and per-type mastery bars, timer
+// ever made (135 total) with per-scene cards and per-type mastery bars, timer
 // with +4s find bonuses, mistake ink blots with shake and accuracy tracking, a
 // hint lantern that glows over a broad region (never the exact spot), a
-// mouse-follow magnifier lens, pause/restart, a 12-scene map, 15 achievements
+// mouse-follow magnifier lens, pause/restart, a 15-scene map, 18 achievements
 // with toasts, a stamped-postcard gallery wall, S/A/B/C results with stars,
 // synthesized WebAudio, full keyboard play and a localStorage save. Ambient
 // animation (rain, snow, fireworks, water, lanterns) runs on one shared clock,
