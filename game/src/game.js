@@ -1,14 +1,14 @@
 // Twinlight Atelier — an original spot-the-difference game.
-// Twelve procedural painted scenes (108 defined differences), each shown as
+// Fifteen procedural painted scenes (135 defined differences), each shown as
 // twin panels that differ only by those mutations. Campaign, a Grand Tour
-// chaining all twelve scenes with cumulative score and per-scene medals,
+// chaining all fifteen scenes with cumulative score and per-scene medals,
 // Timed Rush, Daily and Relaxed; difficulty select (Gentle hides the subtle
 // differences), visible lantern-streak combo scoring, a difference journal
 // collecting every find with per-type mastery, difference-type tally,
 // per-scene par times, region hint lantern, mistake ink blots, magnifier
 // lens, achievements, gallery wall, synthesized audio, full keyboard play,
 // localStorage save.
-// Screenshot staging via ?shot=cover|journal|alpine|tour (normal play unaffected).
+// Screenshot staging via ?shot=cover|journal|vineyard|tour (normal play unaffected).
 import { SCENES, PW, PH } from './scenes.js';
 import { clamp, dist, fmtTime, mulberry32, shuffle, rr, circ, line, text, grad, SANS } from './util.js';
 import { card, drawButton, pill, star, ACHIEVEMENTS, INK, TEAL, CORAL, GOLD } from './ui.js';
@@ -40,8 +40,8 @@ const DIFFS = {
   expert: { label: 'Expert', count: 99, time: 150, hints: 2, radius: 0.82, scoreMul: 1.5 },
 };
 const MODES = [
-  { id: 'campaign', label: 'Campaign', sub: '12 scenes · stars · unlocks' },
-  { id: 'tour', label: 'Grand Tour', sub: 'All 12 chained · medals' },
+  { id: 'campaign', label: 'Campaign', sub: '15 scenes · stars · unlocks' },
+  { id: 'tour', label: 'Grand Tour', sub: 'All 15 chained · medals' },
   { id: 'rush', label: 'Timed Rush', sub: '75s a scene · chain score' },
   { id: 'daily', label: 'Daily', sub: 'One seeded scene a day' },
   { id: 'relaxed', label: 'Relaxed', sub: 'No clock · just looking' },
@@ -175,9 +175,12 @@ function markAt(px, py, side) {
     A.sfxFind(G.streak);
     if (save.totalFinds === 1) unlock('first-find');
     if (save.totalFinds >= 25) unlock('finds-25');
+    if (save.totalFinds >= 100) unlock('finds-100');
+    if (journalCount() >= TOTAL_DIFFS) unlock('curator');
     if (journalCount() >= Math.ceil(TOTAL_DIFFS / 2)) unlock('journal-half');
     if (typeMastery(best.type).pct >= 100) unlock('type-master');
     if (G.streak >= 5) unlock('combo-5');
+    if (G.streak >= 8) unlock('combo-8');
     announce(`Found ${G.found.size} of ${G.active.length}. ${best.label}.`);
     if (G.found.size >= G.active.length) finishScene(true);
   } else {
@@ -339,8 +342,8 @@ function modeDifficultyRow(y) {
 function drawMenu() {
   backdrop();
   // twin framed mini-panels behind the title (the two newest paintings)
-  paintSceneThumb(SCENES[11], 34, 34, 192, 146);
-  paintSceneThumb(SCENES[9], 1054, 34, 192, 146);
+  paintSceneThumb(SCENES[14], 34, 34, 192, 146);
+  paintSceneThumb(SCENES[12], 1054, 34, 192, 146);
   ctx.strokeStyle = CORAL; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.arc(34 + 66, 34 + 30, 18, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(1054 + 145, 34 + 43, 17, 0, Math.PI * 2); ctx.stroke();
@@ -350,26 +353,26 @@ function drawMenu() {
   const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0);
   pill(ctx, W / 2 - 230, 206, 460, 38, INK, `★ ${totalStars} / ${SCENES.length * 3} stars   ·   ${save.completed.length}/${SCENES.length} scenes   ·   📖 ${journalCount()}/${TOTAL_DIFFS} journal`, 16.5);
   modeDifficultyRow(268);
-  // scene cards row — all twelve paintings
+  // scene cards row — all fifteen paintings
   SCENES.forEach((sc, i) => {
-    const x = 28 + i * 102, y = 438;
-    paintSceneThumb(sc, x, y, 92, 82);
+    const x = 20 + i * 83, y = 438;
+    paintSceneThumb(sc, x, y, 74, 66);
     const locked = mode === 'campaign' && i >= save.unlocked && !shotMode;
-    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x, y, 92, 82, 12); ctx.fill(); text(ctx, '🔒', x + 46, y + 40, 26, '#fff', 'center', 700, SANS); }
+    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x, y, 74, 66, 12); ctx.fill(); text(ctx, '🔒', x + 37, y + 32, 22, '#fff', 'center', 700, SANS); }
     const collected = journalList(sc.id).length;
-    if (collected) pill(ctx, x + 46, y + 62, 44, 17, collected >= sc.diffs.length ? TEAL : 'rgba(33,50,63,0.82)', `📖 ${collected}/${sc.diffs.length}`, 10.5);
-    const short = { tram: 'Tram Depot', bookshop: 'Bookshop', festival: 'Festival', alpine: 'Ski Lodge', fair: 'Fairground', observatory: 'Observatory' }[sc.id] || sc.name.replace('The ', '');
-    text(ctx, `${i + 1}. ${short}`, x + 46, y + 98, 10.5, INK, 'center', 800, SANS);
-    for (let k = 0; k < 3; k++) star(ctx, x + 28 + k * 18, y + 117, 8, (save.stars[sc.id] || 0) > k);
-    text(ctx, `${sc.diffs.length} diffs · par ${fmtTime(sc.par)}`, x + 46, y + 135, 10.5, '#7a5c38', 'center', 700, SANS);
-    buttons.push({ label: sc.name, x, y, w: 92, h: 82, disabled: locked, action: () => {
+    if (collected) pill(ctx, x + 37, y + 48, 42, 16, collected >= sc.diffs.length ? TEAL : 'rgba(33,50,63,0.82)', `📖 ${collected}/${sc.diffs.length}`, 10);
+    const short = { tram: 'Tram', bookshop: 'Bookshop', festival: 'Festival', alpine: 'Ski Lodge', fair: 'Fairground', observatory: 'Observatory', glasshouse: 'Glasshouse', vineyard: 'Vineyard', train: 'Steam Train', aurora: 'Aurora Rink', market: 'Night Market', bakery: 'Bakery', coral: 'Coral Cove', harbor: 'Harbor' }[sc.id] || sc.name.replace('The ', '');
+    text(ctx, `${i + 1}. ${short}`, x + 37, y + 80, 9.5, INK, 'center', 800, SANS);
+    for (let k = 0; k < 3; k++) star(ctx, x + 21 + k * 16, y + 97, 7, (save.stars[sc.id] || 0) > k);
+    text(ctx, `${sc.diffs.length} diffs · ${fmtTime(sc.par)}`, x + 37, y + 114, 9.5, '#7a5c38', 'center', 700, SANS);
+    buttons.push({ label: sc.name, x, y, w: 74, h: 66, disabled: locked, action: () => {
       if (mode === 'daily') startScene(dailySceneIndex().index);
       else if (mode === 'tour') startTour(i);
       else startScene(i);
     } });
   });
   pill(ctx, W / 2 - 300, 592, 600, 36, '#7b2ff7',
-    `🏆 Grand Tour chains all 12 scenes${save.tourBest ? ` · best ${save.tourBest.toLocaleString('en-US')}` : ''}   ·   📖 Journal ${journalCount()}/${TOTAL_DIFFS} differences collected`, 15.5);
+    `🏆 Grand Tour chains all 15 scenes${save.tourBest ? ` · best ${save.tourBest.toLocaleString('en-US')}` : ''}   ·   📖 Journal ${journalCount()}/${TOTAL_DIFFS} differences collected`, 15.5);
   addButton(save.sound ? '🔊 Sound' : '🔇 Muted', 60, 640, 150, 54, toggleSound, { colour: '#8a6d4b', fontSize: 18 });
   addButton('▶  Play', 224, 640, 210, 54, () => {
     if (mode === 'daily') startScene(dailySceneIndex().index);
@@ -397,17 +400,17 @@ function drawMap() {
   addButton('Achievements', W - 196, 28, 170, 46, () => { screen = 'achievements'; }, { colour: '#b97a13', fontSize: 17 });
   modeDifficultyRow(96);
   SCENES.forEach((sc, i) => {
-    const x = 56 + (i % 3) * 400, y = 240 + Math.floor(i / 3) * 106;
-    card(ctx, x, y, 384, 98);
-    paintSceneThumb(sc, x + 9, y + 9, 128, 80);
+    const x = 56 + (i % 3) * 400, y = 232 + Math.floor(i / 3) * 92;
+    card(ctx, x, y, 384, 84);
+    paintSceneThumb(sc, x + 9, y + 8, 112, 68);
     const locked = mode === 'campaign' && i >= save.unlocked && !shotMode;
-    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x + 9, y + 9, 128, 80, 12); ctx.fill(); text(ctx, '🔒', x + 73, y + 47, 30, '#fff', 'center', 700, SANS); }
-    text(ctx, `${i + 1}. ${sc.name}`, x + 148, y + 22, 17, INK, 'left', 900);
-    text(ctx, sc.sub, x + 148, y + 43, 12, '#7a5c38', 'left', 600, SANS);
-    text(ctx, `${sc.diffs.length} differences · par ${fmtTime(sc.par)} · 📖 ${journalList(sc.id).length}/${sc.diffs.length}`, x + 148, y + 63, 13, TEAL, 'left', 800, SANS);
-    for (let k = 0; k < 3; k++) star(ctx, x + 160 + k * 24, y + 83, 10, (save.stars[sc.id] || 0) > k);
-    text(ctx, save.best[sc.id] ? `Best ${save.best[sc.id]}` : 'Not played yet', x + 240, y + 84, 13, '#7a5c38', 'left', 700, SANS);
-    buttons.push({ label: sc.name, x, y, w: 384, h: 98, disabled: locked, action: () => {
+    if (locked) { ctx.fillStyle = 'rgba(33,50,63,0.55)'; rr(ctx, x + 9, y + 8, 112, 68, 12); ctx.fill(); text(ctx, '🔒', x + 65, y + 41, 26, '#fff', 'center', 700, SANS); }
+    text(ctx, `${i + 1}. ${sc.name}`, x + 132, y + 19, 16, INK, 'left', 900);
+    text(ctx, sc.sub, x + 132, y + 38, 12, '#7a5c38', 'left', 600, SANS);
+    text(ctx, `${sc.diffs.length} differences · par ${fmtTime(sc.par)} · 📖 ${journalList(sc.id).length}/${sc.diffs.length}`, x + 132, y + 56, 12.5, TEAL, 'left', 800, SANS);
+    for (let k = 0; k < 3; k++) star(ctx, x + 142 + k * 22, y + 73, 9, (save.stars[sc.id] || 0) > k);
+    text(ctx, save.best[sc.id] ? `Best ${save.best[sc.id]}` : 'Not played yet', x + 216, y + 74, 12.5, '#7a5c38', 'left', 700, SANS);
+    buttons.push({ label: sc.name, x, y, w: 384, h: 84, disabled: locked, action: () => {
       if (mode === 'daily') startScene(dailySceneIndex().index);
       else if (mode === 'tour') startTour(i);
       else startScene(i);
@@ -419,17 +422,17 @@ function drawGallery() {
   text(ctx, 'Gallery Wall', W / 2, 44, 44, INK, 'center', 900);
   text(ctx, `A stamped postcard for every painting you complete — ${save.completed.length} of ${SCENES.length} on the wall.`, W / 2, 82, 17.5, '#7a5c38', 'center', 600, SANS);
   SCENES.forEach((sc, i) => {
-    const x = 30 + (i % 4) * 312, y = 100 + Math.floor(i / 4) * 176;
+    const x = 24 + (i % 5) * 250, y = 100 + Math.floor(i / 5) * 172;
     const done = save.completed.includes(sc.id);
-    ctx.save(); ctx.translate(x + 148, y + 84); ctx.rotate(i % 2 ? 0.013 : -0.013); ctx.translate(-(x + 148), -(y + 84));
-    card(ctx, x, y, 296, 168, '#fffdf5');
-    if (done) paintSceneThumb(sc, x + 12, y + 10, 272, 102);
-    else { ctx.fillStyle = '#d8cfc0'; rr(ctx, x + 12, y + 10, 272, 102, 12); ctx.fill(); text(ctx, '?', x + 148, y + 62, 48, '#a08b6d', 'center', 900); }
-    text(ctx, done ? `Greetings from ${sc.name}!` : 'Not yet visited', x + 14, y + 136, 14.5, INK, 'left', 800);
-    text(ctx, `📖 ${journalList(sc.id).length}/${sc.diffs.length}`, x + 14, y + 157, 12, '#7b2ff7', 'left', 800, SANS);
+    ctx.save(); ctx.translate(x + 119, y + 80); ctx.rotate(i % 2 ? 0.013 : -0.013); ctx.translate(-(x + 119), -(y + 80));
+    card(ctx, x, y, 238, 160, '#fffdf5');
+    if (done) paintSceneThumb(sc, x + 12, y + 10, 214, 94);
+    else { ctx.fillStyle = '#d8cfc0'; rr(ctx, x + 12, y + 10, 214, 94, 12); ctx.fill(); text(ctx, '?', x + 119, y + 58, 44, '#a08b6d', 'center', 900); }
+    text(ctx, done ? `Greetings from ${sc.name}!` : 'Not yet visited', x + 14, y + 126, 12.5, INK, 'left', 800);
+    text(ctx, `📖 ${journalList(sc.id).length}/${sc.diffs.length}`, x + 14, y + 147, 12, '#7b2ff7', 'left', 800, SANS);
     if (done) {
-      for (let k = 0; k < 3; k++) star(ctx, x + 226 + k * 23, y + 156, 9.5, (save.stars[sc.id] || 0) > k);
-      ctx.save(); ctx.translate(x + 256, y + 38); ctx.rotate(-0.28);
+      for (let k = 0; k < 3; k++) star(ctx, x + 172 + k * 22, y + 146, 9, (save.stars[sc.id] || 0) > k);
+      ctx.save(); ctx.translate(x + 202, y + 36); ctx.rotate(-0.28);
       ctx.strokeStyle = CORAL; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
@@ -462,25 +465,25 @@ function drawJournal() {
   });
   // per-scene collection cards
   SCENES.forEach((sc, i) => {
-    const x = 30 + (i % 4) * 312, y = 194 + Math.floor(i / 4) * 136;
+    const x = 24 + (i % 5) * 250, y = 194 + Math.floor(i / 5) * 128;
     const got = journalList(sc.id);
-    card(ctx, x, y, 296, 128, i === journalScene ? 'rgba(243,232,255,0.98)' : 'rgba(255,253,247,0.96)',
+    card(ctx, x, y, 238, 118, i === journalScene ? 'rgba(243,232,255,0.98)' : 'rgba(255,253,247,0.96)',
       i === journalScene ? '#7b2ff7' : 'rgba(120,84,40,0.35)');
-    paintSceneThumb(sc, x + 10, y + 10, 116, 86);
-    text(ctx, `${i + 1}. ${sc.name}`, x + 136, y + 24, 15.5, INK, 'left', 900);
-    text(ctx, got.length >= sc.diffs.length ? '✓ Complete!' : `${got.length}/${sc.diffs.length} collected`, x + 136, y + 47, 14,
+    paintSceneThumb(sc, x + 10, y + 10, 92, 76);
+    text(ctx, `${i + 1}. ${sc.name}`, x + 110, y + 22, 11.5, INK, 'left', 900);
+    text(ctx, got.length >= sc.diffs.length ? '✓ Complete!' : `${got.length}/${sc.diffs.length} collected`, x + 110, y + 43, 13,
       got.length >= sc.diffs.length ? TEAL : '#7b2ff7', 'left', 900, SANS);
     // one dot per difference, coloured by kind, filled once collected
     sc.diffs.forEach((d, k) => {
       const ty = DIFF_TYPES.find((q) => q.id === d.type);
-      const dx = x + 146 + (k % 5) * 30, dy = y + 74 + Math.floor(k / 5) * 28;
-      circ(ctx, dx, dy, 11, got.includes(d.id) ? ty.col : 'rgba(255,253,247,0.9)');
+      const dx = x + 120 + (k % 5) * 24, dy = y + 70 + Math.floor(k / 5) * 26;
+      circ(ctx, dx, dy, 10, got.includes(d.id) ? ty.col : 'rgba(255,253,247,0.9)');
       ctx.strokeStyle = ty.col; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(dx, dy, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(dx, dy, 10, 0, Math.PI * 2); ctx.stroke();
       text(ctx, got.includes(d.id) ? '✓' : ty.icon, dx, dy + 1, got.includes(d.id) ? 12 : 10.5,
         got.includes(d.id) ? '#ffffff' : ty.col, 'center', 900, SANS);
     });
-    buttons.push({ label: sc.name, x, y, w: 296, h: 128, action: () => { journalScene = i; A.sfxClick(); } });
+    buttons.push({ label: sc.name, x, y, w: 238, h: 118, action: () => { journalScene = i; A.sfxClick(); } });
   });
   // detail strip for the selected painting
   const sc = SCENES[journalScene], got = journalList(sc.id);
@@ -488,8 +491,8 @@ function drawJournal() {
   text(ctx, `${sc.name} — ${got.length}/${sc.diffs.length} in the journal`, 56, 626, 19, GOLD, 'left', 900, SANS);
   const labels = sc.diffs.map((d) => got.includes(d.id) ? `✓ ${d.label}` : '· ? ? ? still hiding');
   labels.forEach((lab, i) => {
-    const x = 56 + (i % 4) * 300, y = 650 + Math.floor(i / 4) * 20;
-    text(ctx, lab, x, y, 13.5, lab.startsWith('✓') ? '#fff8ec' : 'rgba(255,248,236,0.45)', 'left', 600, SANS);
+    const x = 56 + (i % 4) * 300, y = 646 + Math.floor(i / 4) * 17;
+    text(ctx, lab, x, y, 12.5, lab.startsWith('✓') ? '#fff8ec' : 'rgba(255,248,236,0.45)', 'left', 600, SANS);
   });
 }
 function drawTourEnd(dt) {
@@ -498,17 +501,17 @@ function drawTourEnd(dt) {
   const counts = medalCounts(medals);
   const total = tour ? tour.total : 0;
   text(ctx, '🏆 Grand Tour Complete!', W / 2, 66, 52, INK, 'center', 900);
-  text(ctx, `All twelve paintings chained — cumulative score ${total.toLocaleString('en-US')}${save.tourBest ? ` · best ${save.tourBest.toLocaleString('en-US')}` : ''}`, W / 2, 112, 20, '#7a5c38', 'center', 700, SANS);
+  text(ctx, `All fifteen paintings chained — cumulative score ${total.toLocaleString('en-US')}${save.tourBest ? ` · best ${save.tourBest.toLocaleString('en-US')}` : ''}`, W / 2, 112, 20, '#7a5c38', 'center', 700, SANS);
   pill(ctx, W / 2 - 360, 132, 720, 52, INK, `🥇 ${counts.gold} gold   ·   🥈 ${counts.silver} silver   ·   🥉 ${counts.bronze} bronze   ·   📖 Journal ${journalCount()}/${TOTAL_DIFFS}`, 21);
   SCENES.forEach((sc, i) => {
-    const x = 56 + (i % 4) * 300, y = 204 + Math.floor(i / 4) * 128;
+    const x = 36 + (i % 5) * 244, y = 200 + Math.floor(i / 5) * 124;
     const m = medals.find((q) => q.scene === sc.id);
-    card(ctx, x, y, 284, 118);
-    paintSceneThumb(sc, x + 9, y + 9, 118, 84);
-    text(ctx, `${i + 1}. ${sc.name}`, x + 136, y + 26, 14, INK, 'left', 900);
-    text(ctx, m ? `${MEDALS[m.medal]} ${m.medal === 'none' ? 'No medal' : m.medal[0].toUpperCase() + m.medal.slice(1)}` : '—', x + 136, y + 56, 19,
+    card(ctx, x, y, 232, 114);
+    paintSceneThumb(sc, x + 9, y + 9, 96, 72);
+    text(ctx, `${i + 1}. ${sc.name}`, x + 112, y + 24, 11.5, INK, 'left', 900);
+    text(ctx, m ? `${MEDALS[m.medal]} ${m.medal === 'none' ? 'No medal' : m.medal[0].toUpperCase() + m.medal.slice(1)}` : '—', x + 112, y + 54, 18,
       m && m.medal === 'gold' ? '#b97a13' : INK, 'left', 900, SANS);
-    text(ctx, m ? `+${m.pts.toLocaleString('en-US')} pts` : '', x + 136, y + 84, 14.5, TEAL, 'left', 800, SANS);
+    text(ctx, m ? `+${m.pts.toLocaleString('en-US')} pts` : '', x + 112, y + 82, 14, TEAL, 'left', 800, SANS);
   });
   addButton('🏆 Tour Again', W / 2 - 330, 604, 240, 58, () => startTour(0), { colour: CORAL, fontSize: 22, pulse: true });
   addButton('📖 Journal', W / 2 - 70, 604, 200, 58, () => { screen = 'journal'; }, { colour: '#7b2ff7', fontSize: 21 });
@@ -520,16 +523,16 @@ function drawAchievements() {
   text(ctx, 'Achievements', W / 2, 54, 48, INK, 'center', 900);
   text(ctx, `${save.achievements.length} of ${ACHIEVEMENTS.length} earned`, W / 2, 96, 18, '#7a5c38', 'center', 600, SANS);
   ACHIEVEMENTS.forEach((a, i) => {
-    const x = 90 + (i % 3) * 380, y = 124 + Math.floor(i / 3) * 102;
+    const x = 90 + (i % 3) * 380, y = 118 + Math.floor(i / 3) * 94;
     const got = save.achievements.includes(a.id);
-    card(ctx, x, y, 356, 92, got ? 'rgba(255,246,214,0.97)' : 'rgba(240,234,222,0.9)');
-    circ(ctx, x + 48, y + 46, 30, got ? GOLD : '#c9beb0');
-    text(ctx, a.icon, x + 48, y + 48, 26, got ? '#7a4a00' : '#8a7d6d', 'center', 900, SANS);
-    text(ctx, a.name, x + 96, y + 30, 19, got ? INK : '#8a7d6d', 'left', 900);
-    text(ctx, a.desc, x + 96, y + 58, 14, '#7a5c38', 'left', 600, SANS);
-    if (got) text(ctx, 'EARNED', x + 330, y + 24, 12, TEAL, 'right', 900, SANS);
+    card(ctx, x, y, 356, 84, got ? 'rgba(255,246,214,0.97)' : 'rgba(240,234,222,0.9)');
+    circ(ctx, x + 44, y + 42, 27, got ? GOLD : '#c9beb0');
+    text(ctx, a.icon, x + 44, y + 44, 24, got ? '#7a4a00' : '#8a7d6d', 'center', 900, SANS);
+    text(ctx, a.name, x + 88, y + 28, 18, got ? INK : '#8a7d6d', 'left', 900);
+    text(ctx, a.desc, x + 88, y + 54, 13.5, '#7a5c38', 'left', 600, SANS);
+    if (got) text(ctx, 'EARNED', x + 330, y + 22, 12, TEAL, 'right', 900, SANS);
   });
-  addButton('← Back', 36, 640, 150, 54, () => { screen = 'map'; }, { colour: '#8a6d4b', fontSize: 20 });
+  addButton('← Back', 36, 28, 150, 50, () => { screen = 'map'; }, { colour: '#8a6d4b', fontSize: 20 });
 }
 function drawHelp() {
   ctx.fillStyle = 'rgba(33,50,63,0.55)'; ctx.fillRect(0, 0, W, H);
@@ -543,7 +546,7 @@ function drawHelp() {
     ['', 'The magnifier lens zooms wherever your mouse roams.'],
     ['⌨  Keyboard.', 'Arrows / WASD move the reticle · Enter marks · Tab swaps panel'],
     ['', 'H hint · L lens · M mute · Esc pause'],
-    ['★  Earn stars & medals.', 'Beat par flawlessly for S. Grand Tour chains all 12 scenes:'],
+    ['★  Earn stars & medals.', 'Beat par flawlessly for S. Grand Tour chains all 15 scenes:'],
     ['', 'cumulative score, a gold/silver/bronze medal per painting.'],
     ['📖  Fill the journal.', 'Every find is collected; mastery bars track each kind. Wrong'],
     ['', 'guesses splat drying ink; tally chips show kinds still hiding.'],
@@ -897,38 +900,46 @@ function stageShot() {
     save.unlocked = Math.min(SCENES.length, completeUpTo + 1);
   };
   if (SHOT === 'cover') {
-    // Harvest Fairground, Grand Tour finale scene, mid-game: 5 ringed on BOTH
-    // panels, 4 still hiding, streak lit, journal + mastery in frame.
-    seedJournal(8, { festival: 7, alpine: 6, oasis: 5, fair: 5 });
+    // Aurora Ice Rink, Grand Tour finale scene (15/15), mid-game: 6 ringed on
+    // BOTH panels, 3 still hiding, streak lit, journal + mastery in frame.
+    seedJournal(10, { oasis: 5, fair: 5, vineyard: 7, train: 6, aurora: 6 });
     mode = 'tour'; difficulty = 'classic';
-    tour = { index: 11, carry: 18240, total: 18240, medals: SCENES.slice(0, 11).map((sc, i) => ({ scene: sc.id, medal: ['gold', 'silver', 'silver', 'gold', 'bronze', 'silver', 'gold', 'silver', 'bronze', 'silver', 'gold'][i], pts: 1600 })) };
-    startScene(11, { carryScore: 18240 });
-    ['cabin', 'sign', 'awning', 'balloons', 'pumpkin'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
-    G.score = 20115; G.streak = 5; G.bestStreak = 5; G.clicks = 5;
-    G.timeLeft = 131; G.elapsed = 109; G.hints = 2; G.hintsUsed = 1;
-    G.message = '📖 Journal: top ferris cabin turned teal'; G.messageUntil = 1e9;
+    tour = { index: 14, carry: 23140, total: 23140, medals: SCENES.slice(0, 14).map((sc, i) => ({ scene: sc.id, medal: ['gold', 'silver', 'silver', 'gold', 'bronze', 'silver', 'gold', 'silver', 'bronze', 'silver', 'gold', 'gold', 'silver', 'gold'][i], pts: 1600 })) };
+    startScene(14, { carryScore: 23140 });
+    ['aurora', 'sign', 'penguin', 'scarf', 'lantern', 'sled'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
+    G.score = 25465; G.streak = 6; G.bestStreak = 6; G.clicks = 6;
+    G.timeLeft = 124; G.elapsed = 116; G.hints = 2; G.hintsUsed = 1;
+    G.message = '📖 Journal: a penguin joined the rink'; G.messageUntil = 1e9;
     mouse = { x: 1010, y: 330 };
   } else if (SHOT === 'journal') {
-    seedJournal(8, { festival: 7, alpine: 6, oasis: 5, fair: 5 });
-    journalScene = 11;
+    seedJournal(10, { oasis: 5, fair: 5, vineyard: 7, train: 6, aurora: 6 });
+    journalScene = 14;
     screen = 'journal';
   } else if (SHOT === 'map') {
     seedJournal(7, { bookshop: 6 });
     save.unlocked = 10;
     screen = 'map';
-  } else if (SHOT === 'alpine' || SHOT === 'tram') {
-    // Alpine Ski Lodge: hint lantern glowing over a region + a drying ink blot.
-    seedJournal(8, { festival: 7, alpine: 3 });
+  } else if (SHOT === 'vineyard' || SHOT === 'alpine' || SHOT === 'tram') {
+    // Sunset Vineyard: hint lantern glowing over a region + a drying ink blot.
+    seedJournal(10, { oasis: 5, fair: 5, vineyard: 3 });
     mode = 'campaign'; difficulty = 'classic';
-    startScene(9);
-    ['gondola', 'sign', 'peakFlag'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
+    startScene(12);
+    ['sails', 'sign', 'hat'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
     G.score = 1125; G.streak = 3; G.bestStreak = 3; G.clicks = 5; G.mistakes = 1;
     G.timeLeft = 168; G.elapsed = 72; G.hints = 2; G.hintsUsed = 1;
-    const pick = G.active.find((d) => d.id === 'fox');
-    G.hintTarget = 'fox'; G.hintUntil = 1e9;
+    const pick = G.active.find((d) => d.id === 'cat');
+    G.hintTarget = 'cat'; G.hintUntil = 1e9;
     G.hintRegion = { x: pick.x + (450 - pick.x) * 0.38, y: pick.y + (375 - pick.y) * 0.38, rx: 168, ry: 128 };
     G.inkBlots.push({ x: 196, y: 440, side: 0, at: -0.4, drops: [{ a: 0.4, d: 22, r: 5 }, { a: 2.2, d: 28, r: 4 }, { a: 3.6, d: 18, r: 6 }, { a: 5.1, d: 30, r: 3.4 }, { a: 1.2, d: 12, r: 4.4 }] });
     G.message = 'Hint lantern: it glows over one region…'; G.messageUntil = 1e9;
+  } else if (SHOT === 'train') {
+    seedJournal(10, { oasis: 5, fair: 5, vineyard: 7, train: 4 });
+    mode = 'campaign'; difficulty = 'classic';
+    startScene(13);
+    ['boiler', 'sign', 'goat', 'signal'].forEach((id, i) => { G.found.add(id); G.foundAt[id] = -10 - i; });
+    G.score = 1475; G.streak = 4; G.bestStreak = 4; G.clicks = 4;
+    G.timeLeft = 152; G.elapsed = 88; G.hints = 3;
+    G.message = 'A goat appeared on the cliff'; G.messageUntil = 1e9;
   } else if (SHOT === 'oasis') {
     seedJournal(8, { festival: 7, alpine: 6, oasis: 2 });
     mode = 'campaign'; difficulty = 'classic';
@@ -938,10 +949,10 @@ function stageShot() {
     G.timeLeft = 176; G.elapsed = 64; G.hints = 3;
     G.message = 'Camel saddle blanket changed colour'; G.messageUntil = 1e9;
   } else if (SHOT === 'tour') {
-    // Grand Tour finale: all twelve medals + cumulative score.
-    seedJournal(11, { fair: 9 });
-    save.tourBest = 24780;
-    tour = { index: 11, carry: 22890, total: 24780, medals: SCENES.map((sc, i) => ({ scene: sc.id, medal: ['gold', 'silver', 'silver', 'gold', 'bronze', 'silver', 'gold', 'silver', 'bronze', 'silver', 'gold', 'gold'][i], pts: 1420 + i * 96 })) };
+    // Grand Tour finale: all fifteen medals + cumulative score.
+    seedJournal(14, { aurora: 9 });
+    save.tourBest = 31240;
+    tour = { index: 14, carry: 29350, total: 31240, medals: SCENES.map((sc, i) => ({ scene: sc.id, medal: ['gold', 'silver', 'silver', 'gold', 'bronze', 'silver', 'gold', 'silver', 'bronze', 'silver', 'gold', 'gold', 'silver', 'gold', 'gold'][i], pts: 1420 + i * 96 })) };
     screen = 'tourEnd';
     spawnConfetti(90);
     confetti.forEach((c) => { c.y = Math.random() * 520; });
@@ -960,7 +971,7 @@ function stageShot() {
     confetti.forEach((c) => { c.y = Math.random() * 520; });
   } else if (SHOT === 'menu') {
     seedJournal(8, { festival: 7, alpine: 6 });
-    save.unlocked = 12;
+    save.unlocked = 15;
     screen = 'menu';
   } else if (SHOT === 'gallery') {
     seedJournal(10, { oasis: 5 });
@@ -1032,6 +1043,8 @@ window.__game = {
   startTour(i = 0) { mode = 'tour'; startTour(i); },
   get paused() { return paused; },
   scenes: SCENES.map((s) => ({ id: s.id, name: s.name, diffs: s.diffs.length })),
+  get activeDiffs() { return G ? G.active.map((d) => ({ id: d.id, x: d.x, y: d.y, altX: d.altX, altY: d.altY, r: d.r })) : []; },
+  get achievementsTotal() { return ACHIEVEMENTS.length; },
   startScene(i) { startScene(i); },
   setMode(m, d) { mode = m; if (d) difficulty = d; },
   useHint,
